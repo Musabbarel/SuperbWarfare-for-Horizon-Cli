@@ -1,0 +1,11 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 1,
+  "rarity": "epic",
+  "components": {
+    "sbw:gun_state": {
+      "ammo": 100000,
+      "mode": 2
+    }
+  }
+}

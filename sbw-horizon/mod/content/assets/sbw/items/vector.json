@@ -1,0 +1,180 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "sbw:item/vector"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "sbw:item/vector_3d"
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_barrel_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_barrel_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_barrel_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:grip_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_grip_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:grip_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_grip_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_mag_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_mag_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_mag_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_scope_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_scope_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_scope_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_stock_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_stock_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/vector_stock_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  },
+  "hand_animation_on_swap": false,
+  "swap_animation_scale": 0.0
+}

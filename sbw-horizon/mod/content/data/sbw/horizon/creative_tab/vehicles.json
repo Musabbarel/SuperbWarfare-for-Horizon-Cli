@@ -1,0 +1,12 @@
+{
+  "title": "itemGroup.sbw.vehicles",
+  "icon": "sbw:sodayo_pick_up",
+  "items": [
+    "sbw:sodayo_pick_up",
+    "sbw:sodayo_pick_up_hmg",
+    "sbw:sodayo_pick_up_rocket",
+    "sbw:sodayo_pick_up_tow",
+    "sbw:jerry_can",
+    "sbw:jerry_can_empty"
+  ]
+}

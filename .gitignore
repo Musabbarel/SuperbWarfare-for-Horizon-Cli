@@ -1,0 +1,15 @@
+# Orijinal modlar ve üçüncü taraf arşivler (resmi kaynaklarından indirilir)
+*.jar
+*.tgz
+# Yerel geliştirme kayıtları ve ajan talimatları (kişisel)
+kayitlar/
+AGENTS.md
+CLAUDE.md
+.claude/
+# Jar'dan çıkarılan ham varlıklar (tools/extract_sbw.py yeniden üretir)
+sbw-horizon/extracted/
+# Derleme çıktıları
+target/
+__pycache__/
+*.pyc
+sbw-horizon/README-FAZ0.md

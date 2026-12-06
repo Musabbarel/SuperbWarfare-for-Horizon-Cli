@@ -1,0 +1,19 @@
+{
+  "title": "itemGroup.sbw.ammo",
+  "icon": "sbw:ammo_box",
+  "items": [
+    "sbw:handgun_ammo",
+    "sbw:rifle_ammo",
+    "sbw:shotgun_ammo",
+    "sbw:sniper_ammo",
+    "sbw:heavy_ammo",
+    "sbw:ammo_box",
+    "sbw:creative_ammo_box",
+    "sbw:rpg_rocket_tbg",
+    "sbw:rpg_rocket_standard",
+    "sbw:grenade_40mm",
+    "sbw:javelin_missile",
+    "sbw:medium_anti_air_missile",
+    "sbw:taser_electrode"
+  ]
+}

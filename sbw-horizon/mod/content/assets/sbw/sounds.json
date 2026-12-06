@@ -1,0 +1,2474 @@
+{
+  "explosion_close": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/explosion_close",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/explosion_close2",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/explosion_close3",
+        "stream": false
+      }
+    ]
+  },
+  "explosion_far": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/explosion_far",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/explosion_far2",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/explosion_far3",
+        "stream": false
+      }
+    ]
+  },
+  "explosion_very_far": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/explosion_very_far",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/explosion_very_far2",
+        "stream": false
+      }
+    ]
+  },
+  "huge_explosion_close": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/huge_explosion_close",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/huge_explosion_close2",
+        "stream": false
+      }
+    ]
+  },
+  "huge_explosion_far": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/huge_explosion_far",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/huge_explosion_far2",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/huge_explosion_far3",
+        "stream": false
+      }
+    ]
+  },
+  "huge_explosion_very_far": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/huge_explosion_very_far",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/huge_explosion_very_far2",
+        "stream": false
+      }
+    ]
+  },
+  "mini_explosion": {
+    "sounds": [
+      {
+        "name": "sbw:explosion/mini_explosion_01",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/mini_explosion_02",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/mini_explosion_03",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/mini_explosion_04",
+        "stream": false
+      },
+      {
+        "name": "sbw:explosion/mini_explosion_05",
+        "stream": false
+      }
+    ]
+  },
+  "grenade_throw": {
+    "sounds": [
+      {
+        "name": "sbw:grenade_throw",
+        "stream": false
+      }
+    ]
+  },
+  "grenade_pull": {
+    "sounds": [
+      {
+        "name": "sbw:grenade_pull",
+        "stream": false
+      }
+    ]
+  },
+  "smoke_grenade_release": {
+    "sounds": [
+      {
+        "name": "sbw:smoke_grenade_release",
+        "stream": false
+      }
+    ]
+  },
+  "missile_start": {
+    "sounds": [
+      {
+        "name": "sbw:missile_start"
+      }
+    ]
+  },
+  "bocek_pull_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/bocek/bocek_pull_1p",
+        "stream": false
+      }
+    ]
+  },
+  "bocek_pull_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/bocek/bocek_pull_3p",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_far",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "aa_12_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/aa_12/aa_12_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_far",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_veryfar_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_veryfar_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "ak_12_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_12/ak_12_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_far",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "ak_47_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ak_47/ak_47_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "awm_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "awm_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "awm_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_far",
+        "stream": false
+      }
+    ]
+  },
+  "awm_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "awm_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "awm_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "awm_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "awm_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "awm_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/awm/awm_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "bocek_zoom_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/bocek/bocek_zoom_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "bocek_zoom_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/bocek/bocek_zoom_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_far",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "devotion_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/devotion/devotion_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_far",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "glock_17_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/glock_17/glock_17_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_far",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "hk_416_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hk_416/hk_416_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_far",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "homemade_shotgun_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/homemade_shotgun/homemade_shotgun_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "hunting_rifle_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hunting_rifle/hunting_rifle_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "hunting_rifle_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hunting_rifle/hunting_rifle_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "hunting_rifle_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hunting_rifle/hunting_rifle_far",
+        "stream": false
+      }
+    ]
+  },
+  "hunting_rifle_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hunting_rifle/hunting_rifle_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "hunting_rifle_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/hunting_rifle/hunting_rifle_reload",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_far",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_reload",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_locking": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_locking",
+        "stream": false
+      }
+    ]
+  },
+  "igla_9k38_locked": {
+    "sounds": [
+      {
+        "name": "sbw:gun/igla_9k38/igla_9k38_locked",
+        "stream": false
+      }
+    ]
+  },
+  "insidious_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/insidious/insidious_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "insidious_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/insidious/insidious_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "insidious_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/insidious/insidious_far",
+        "stream": false
+      }
+    ]
+  },
+  "insidious_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/insidious/insidious_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "insidious_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/insidious/insidious_reload",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_far",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_reload",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_locking": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_locking",
+        "stream": false
+      }
+    ]
+  },
+  "javelin_locked": {
+    "sounds": [
+      {
+        "name": "sbw:gun/javelin/javelin_locked",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_far",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_prepare": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_prepare",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_loop": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_loop",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_end": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_end",
+        "stream": false
+      }
+    ]
+  },
+  "k_98_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/k_98/k_98_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "m_1911_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_1911/m_1911_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_1911_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_1911/m_1911_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_1911_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_1911/m_1911_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_1911_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_1911/m_1911_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "m_2_hb_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_2_hb/m_2_hb_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "m_4_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_4/m_4_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "m_60_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_60/m_60_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "m_79_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_79/m_79_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_79_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_79/m_79_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_79_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_79/m_79_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_79_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_79/m_79_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_79_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_79/m_79_reload",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_prepare_load": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_prepare_load",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_loop": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_reload_loop",
+        "stream": false
+      }
+    ]
+  },
+  "m_870_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_870/m_870_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_far",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "m_98b_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/m_98b/m_98b_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_far",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_prepare": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_prepare",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_loop": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_loop",
+        "stream": false
+      }
+    ]
+  },
+  "marlin_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/marlin/marlin_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "minigun_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/minigun/minigun_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "minigun_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/minigun/minigun_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "minigun_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/minigun/minigun_far",
+        "stream": false
+      }
+    ]
+  },
+  "minigun_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/minigun/minigun_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_far",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "mk_14_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mk_14/mk_14_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "mosin_nagant_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mosin_nagant/mosin_nagant_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "mosin_nagant_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mosin_nagant/mosin_nagant_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "mosin_nagant_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mosin_nagant/mosin_nagant_far",
+        "stream": false
+      }
+    ]
+  },
+  "mosin_nagant_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mosin_nagant/mosin_nagant_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "mp_443_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_443/mp_443_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "mp_443_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_443/mp_443_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_far",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "vector_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "mp_5_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/mp_5/mp_5_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_far",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "ntw_20_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ntw_20/ntw_20_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_far",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_191_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_191/qbz_191_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_far",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "qbz_95_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/qbz_95/qbz_95_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_far",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_s_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_s_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_s_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_s_auto": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/auto/ql_1031_veryfar_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_far",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_s_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_s_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_s_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_s_semi": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/semi/ql_1031_veryfar_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_far",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_1p_s_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_fire_3p_s_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_far_s_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "ql_1031_veryfar_s_hold": {
+    "sounds": [
+      {
+        "name": "sbw:gun/ql_1031/hold/ql_1031_veryfar_s",
+        "stream": false
+      }
+    ]
+  },
+  "rpg_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpg/rpg_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "rpg_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpg/rpg_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "rpg_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpg/rpg_far",
+        "stream": false
+      }
+    ]
+  },
+  "rpg_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpg/rpg_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "rpg_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpg/rpg_reload",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_far",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "rpk_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/rpk/rpk_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_far",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_prepare_load": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_start",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_loop": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_loop",
+        "stream": false
+      }
+    ]
+  },
+  "secondary_cataclysm_end": {
+    "sounds": [
+      {
+        "name": "sbw:gun/secondary_cataclysm/secondary_cataclysm_end",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_far",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "sentinel_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sentinel/sentinel_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "sks_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "sks_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "sks_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_far",
+        "stream": false
+      }
+    ]
+  },
+  "sks_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "sks_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "sks_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/sks/sks_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "star_shoot_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/super_star_shooter/star_shoot_1p",
+        "stream": false
+      }
+    ]
+  },
+  "star_shoot_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/super_star_shooter/star_shoot_3p",
+        "stream": false
+      }
+    ]
+  },
+  "super_star_shooter_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/super_star_shooter/super_star_shooter_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "svd_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "svd_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "svd_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_far",
+        "stream": false
+      }
+    ]
+  },
+  "svd_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "svd_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "svd_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "svd_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "svd_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "svd_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/svd/svd_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "taser_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/taser/taser_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "taser_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/taser/taser_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "taser_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/taser/taser_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_far",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_far_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_far_s",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_reload",
+        "stream": false
+      }
+    ]
+  },
+  "trachelium_bolt": {
+    "sounds": [
+      {
+        "name": "sbw:gun/trachelium/trachelium_bolt",
+        "stream": false
+      }
+    ]
+  },
+  "vector_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "vector_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "vector_far": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_far",
+        "stream": false
+      }
+    ]
+  },
+  "vector_veryfar": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_veryfar",
+        "stream": false
+      }
+    ]
+  },
+  "vector_fire_1p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_fire_1p_s",
+        "stream": false
+      }
+    ]
+  },
+  "vector_fire_3p_s": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_fire_3p_s",
+        "stream": false
+      }
+    ]
+  },
+  "vector_reload_normal": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_reload_normal",
+        "stream": false
+      }
+    ]
+  },
+  "vector_reload_empty": {
+    "sounds": [
+      {
+        "name": "sbw:gun/vector/vector_reload_empty",
+        "stream": false
+      }
+    ]
+  },
+  "sodayo_pick_up_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "stream": true,
+        "name": "sbw:vehicle/sodayo_pick_up/sodayo_pick_up_engine"
+      }
+    ]
+  },
+  "bmp_2_missile_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/bmp_2/bmp_2_missile_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "medium_rocket_fire": {
+    "sounds": [
+      {
+        "name": "sbw:type63/fire_1",
+        "stream": false
+      },
+      {
+        "name": "sbw:type63/fire_2",
+        "stream": false
+      },
+      {
+        "name": "sbw:type63/fire_3",
+        "stream": false
+      },
+      {
+        "name": "sbw:type63/fire_4",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,324 @@
+# Superb Warfare -> Horizon, Faz 0: "trait tabanli native mod" paketi.
+# Derleme: horizon-launcher native-build <bu klasor> --instance <ad> --trust-native-code
+# (docs/native-mods.md "Trait mods (draft)", crates/cargo-horizon-mod/template/native/horizon-mixin.toml)
+[mod]
+id = "sbw"          # horizon-native.json `id`, mixins/<id>/ ve content horizon-mod.toml `id` ile AYNI olmali
+version = "0.0.1"
+
+# PINLI (14-hasar-mixin.md): sbw_world.rs Game'in ic API'lerini (mobs, lan, as_guest, hurt_player_from...)
+# kullanir; bunlar hook sozlesmesi degil, her commit'te degisebilir (docs/native-mods.md:3584-3586).
+# Tam hash: launcher-veri/native/source/66f3981f522b24c250b21523a70080965b940424 ve
+# launcher-veri/cache/github/746095b11d2f861f498fa955.json; ayni pin projecte/voltz-horizon'da.
+[compatibility]
+horizon_revision = "66f3981f522b24c250b21523a70080965b940424"
+
+[api]
+path = "api"        # Cargo.toml iceren klasor; lib `pub fn hooks() -> Box<dyn Hooks>` disa acar
+
+# ---------------------------------------------------------------------------
+# Sunucu dunya koprusu (14-hasar-mixin.md): mob/oyuncu listesi + oyuncu kaynakli hasar kuyrugu.
+# Modul game.rs'e `pub mod sbw_world { .. }` olarak eklenir => api crate'inden
+# `horizon_client::game::sbw_world` (api/src/world_bridge.rs bunu sarar).
+[[module]]
+id = "world"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_world"
+source = "sbw_world.rs"
+visibility = "pub"
+
+# Hook noktasi (native-hooks.json:819-821, v1, "listen"): her sunucu seviye tick'inin sonu.
+# HEAD: helper trait dispatch'ten (bu crate'in level_tick_post'u) ONCE calisir.
+[[injection]]
+id = "world_tick"
+hook = "level_tick_post"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_level_tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "dimension", ty = "&str", value = "dimension" },
+]
+
+# Kamera tepmesi (16-ak47-baglama.md): her karede api crate'inin biriktirdigi tepmeyi
+# (world_bridge::add_camera_kick) oyuncunun bakisina `turn_player` ile uygular. Yalniz pencere.
+[[injection]]
+id = "camera_kick"
+hook = "frame"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_frame.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[module]]
+id = "grenade_models"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_grenade_models"
+source = "sbw_grenade_models.rs"
+visibility = "pub"
+
+[[injection]]
+id = "grenade_geometry"
+target = "horizon_client::game::text_displays::Game<'_>::block_item_display_geometry"
+kind = "HEAD"
+helper = "sbw_grenade_geometry.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "out", ty = "&mut Vec<horizon_client::mesher::Vertex>", value = "&mut *out" },
+]
+
+[[injection]]
+id = "car_place"
+hook = "use_item_on"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_car_place.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "stack", ty = "&horizon_client::items::ItemStack", value = "stack" },
+  { name = "position", ty = "[i32; 3]", value = "pos" },
+  { name = "face", ty = "[i32; 3]", value = "face" },
+  { name = "claimed", ty = "&mut bool", value = "&mut *claimed" },
+]
+
+# mobs.rs (lib crate): sbw_vehicle_defs DriveParams/SteerParams'i gorur; game.rs de ayni yoldan kullanir.
+[[module]]
+id = "car_drive_engine"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_car_drive_engine"
+source = "sbw_car_drive_engine.rs"
+visibility = "pub"
+
+[[module]]
+id = "car_inventory"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_car_inventory"
+source = "sbw_car_inventory.rs"
+
+[[module]]
+id = "car_audio"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_car_audio"
+source = "sbw_car_audio.rs"
+
+[[injection]]
+id = "car_render"
+hook = "mob_submit"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_car_render.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mob", ty = "&crate::game::NativeMobRender<'_>", value = "mob" },
+  { name = "draw", ty = "&mut crate::game::BlockEntityDraw", value = "&mut *draw" },
+  { name = "drawn", ty = "&mut bool", value = "&mut *drawn" },
+]
+
+[[module]]
+id = "car_entity"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_car_entity"
+source = "sbw_car_entity.rs"
+
+[[module]]
+id = "vehicle_defs"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_vehicle_defs"
+source = "sbw_vehicle_defs.rs"
+visibility = "pub"
+
+[[injection]]
+id = "car_dims"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client_lib::mobs::living::Mob::dims"
+helper = "sbw_car_dims.rs"
+bindings = [{ name = "mob", ty = "&crate::mobs::Mob", value = "&*self" }]
+
+[[injection]]
+id = "car_bound_at"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client_lib::mobs::Mob::bounds_at"
+helper = "sbw_car_bound_at.rs"
+bindings = [
+  { name = "mob", ty = "&crate::mobs::Mob", value = "&*self" },
+  { name = "position", ty = "horizon_core::geometry::Vec3", value = "position" },
+]
+
+[[injection]]
+id = "car_native_kind"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::native_hooks::mob_kind"
+helper = "sbw_car_native_kind.rs"
+bindings = [{ name = "mob", ty = "&horizon_client::mobs::Mob", value = "mob" }]
+
+[[injection]]
+id = "car_join"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_entity_join_level"
+helper = "sbw_car_join.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "entity", ty = "u32", value = "entity" },
+  { name = "kind", ty = "&str", value = "kind" },
+]
+
+[[injection]]
+id = "car_solid_player"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::ghasts::Game<'_>::player_entity_collisions"
+helper = "sbw_car_solid_player.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[injection]]
+id = "car_solid_items"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::ghasts::Game<'_>::item_entity_collisions"
+helper = "sbw_car_solid_items.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[module]]
+id = "car_drive"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_car_drive"
+source = "sbw_car_drive.rs"
+
+[[injection]]
+id = "car_drive_guest"
+target = "horizon_client::game::lan_actions::Game<'_>::enter_guest"
+kind = "HEAD"
+helper = "sbw_car_drive_guest.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "host", ty = "&crate::game::lan::LanHost", value = "&*host" },
+  { name = "conn", ty = "u32", value = "conn" },
+]
+
+[[injection]]
+id = "car_drive_board"
+hook = "interact_entity"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_car_drive_board.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "entity", ty = "i32", value = "entity" },
+  { name = "kind", ty = "&str", value = "kind" },
+  { name = "claimed", ty = "&mut bool", value = "&mut *claimed" },
+]
+
+[[injection]]
+id = "car_drive_tick"
+target = "horizon_client::game::mounts::Game<'_>::tick_mount_riding"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_car_drive_tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "keys", ty = "horizon_client::sprint::Keys", value = "keys" },
+]
+
+[[injection]]
+id = "car_drive_seat"
+target = "horizon_client::game::mounts::Game<'_>::position_rider"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_car_drive_seat.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+# --- Arac envanteri/NBT arayuzleri (bos; helper'lar simdilik hicbir sey yapmaz) ---
+# Hedefler 66f3981 kaynagiyla dogrulandi: mount_menu.rs:161, minecarts.rs:2230, entity_nbt.rs:336.
+[[injection]]
+id = "car_open_menu"
+target = "horizon_client::game::mount_menu::Game<'_>::open_ridden_mount_menu"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_car_open_menu.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "car_menu_close"
+target = "horizon_client::game::minecarts::Game<'_>::close_cart_container"
+kind = "HEAD"
+helper = "sbw_car_menu_close.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "key", ty = "(i32, i32, i32)", value = "key" },
+]
+
+# Arac envanteri: menudeki esyalari araca yazar (store_cart_items minecarts.rs:2253; host close_cart_container ve
+# misafir close_guest_vehicle_menu/ContainerClick bunu cagirir). Kalicilik: persist.raw["sbw_car"] (sbw_car_inventory.rs).
+[[injection]]
+id = "car_store_items"
+target = "horizon_client::game::minecarts::Game<'_>::store_cart_items"
+kind = "HEAD"
+helper = "sbw_car_store_items.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "key", ty = "(i32, i32, i32)", value = "key" },
+]
+
+# Menu sandik duzeniyle cizilsin (storage.rs chest_rows -> open_cart_kind == Chest).
+[[injection]]
+id = "car_cart_kind"
+target = "horizon_client::game::minecarts::Game<'_>::open_cart_kind"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_car_cart_kind.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+# Arac olunce envanter yere dusar (creatures.rs:1342 mob_died).
+[[injection]]
+id = "car_died"
+target = "horizon_client::game::creatures::Game<'_>::mob_died"
+kind = "HEAD"
+helper = "sbw_car_died.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "m", ty = "&horizon_client::mobs::Mob", value = "m" },
+]
+
+# # E_UNSUPPORTED_MACRO: mob_to_nbt RETURN olmuyor, baska yol gerek
+# [[injection]]
+# id = "car_nbt_save"
+# target = "horizon_client_lib::entity_nbt::mob_to_nbt"
+# kind = "RETURN"
+# helper = "sbw_car_nbt_save.rs"
+# bindings = [
+#   { name = "mob", ty = "&crate::mobs::Mob", value = "m" },
+#   { name = "value", ty = "horizon_world::nbt::Tag", value = "$value" },
+# ]
+
+# # car_nbt_load (mob_from_nbt RETURN) EKLENMEDI: hedefin govdesinde `?` var
+# # (entity_nbt.rs:1493-1494) ve horizon-mixins RETURN'u `?` uzerinde reddediyor
+# # (docs/advanced-injections.md, boundary-head-and-modules.md:63). Plan karari gerekir.
+
+
+# Arac envanteri G tusu (native_key, native_hooks.rs:2617).
+[[injection]]
+id = "car_key"
+hook = "key"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_car_key.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "key", ty = "&str", value = "key" },
+  { name = "pressed", ty = "bool", value = "pressed" },
+]

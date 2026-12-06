@@ -1,0 +1,59 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "sbw:item/m_870"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "sbw:item/m_870_3d"
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/m_870_barrel_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:grip_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/m_870_grip_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/m_870_scope_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  },
+  "hand_animation_on_swap": false,
+  "swap_animation_scale": 0.0
+}

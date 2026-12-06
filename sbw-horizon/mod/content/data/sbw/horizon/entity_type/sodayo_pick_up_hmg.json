@@ -1,0 +1,6 @@
+{
+  "template": "minecraft:wandering_trader",
+  "attributes": {
+    "minecraft:max_health": 175.0
+  }
+}

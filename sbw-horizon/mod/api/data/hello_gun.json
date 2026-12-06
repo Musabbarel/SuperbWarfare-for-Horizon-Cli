@@ -1,0 +1,12 @@
+{
+  "Damage": 5.0,
+  "RPM": 600,
+  "Magazine": [12],
+  "NormalReloadTime": [20, 10, 10],
+  "DefaultFireMode": "Auto",
+  "FireModes": ["Semi", "Burst"],
+  "BurstCount": 3,
+  "Spread": 0.5,
+  "RecoilPitch": 1.2,
+  "RecoilYaw": 0.3
+}

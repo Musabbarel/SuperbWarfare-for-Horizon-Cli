@@ -1,0 +1,13 @@
+[package]
+name = "mod-sbw"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Launcher bu bagimliligi kendi Horizon kaynagina (path) cevirir. Baska her bagimlilik
+# Horizon'un Cargo.lock'unda bulunan bir crate+surum olmali (serde 1.0.229, serde_json: DOGRULANDI, lock'ta var).
+horizon-client = { git = "https://github.com/horizon-rust/horizon" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

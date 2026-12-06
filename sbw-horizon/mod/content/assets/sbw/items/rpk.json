@@ -1,0 +1,169 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "sbw:item/rpk"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "sbw:item/rpk_3d"
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_barrel_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:barrel_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_barrel_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:grip_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_grip_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:grip_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_grip_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_mag_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_mag_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:mag_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_mag_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_scope_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_scope_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_3",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_scope_3"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_stock_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_1",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_stock_1"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:stock_2",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/rpk_stock_2"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  },
+  "hand_animation_on_swap": false,
+  "swap_animation_scale": 0.0
+}

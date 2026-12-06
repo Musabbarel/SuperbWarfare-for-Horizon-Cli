@@ -1,0 +1,37 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "sbw:item/bocek"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "sbw:item/bocek_3d"
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "sbw:scope_0",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "sbw:item/bocek_scope_0"
+          },
+          "on_false": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  },
+  "hand_animation_on_swap": false,
+  "swap_animation_scale": 0.0
+}
