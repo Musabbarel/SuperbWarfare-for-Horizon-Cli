@@ -16,23 +16,114 @@ impl Mod {
         let mut thermal_on = self.thermal_players.lock().unwrap();
         let mut radar_on = self.radar_players.lock().unwrap();
         let sens = self.sensors.lock().unwrap();
+        let gmap = self.goggles.lock().unwrap();
+        let looks = self.client_looks.lock().unwrap();
         for p in host.server_players() {
             if p.dimension != dimension {
                 continue;
             }
             let (tq, rq) = (player_query(THERMAL_QUERY, p.uuid), player_query(RADAR_QUERY, p.uuid));
+            let near = |c: [f64; 3], q: [f64; 3], r2: f64| (0..3).map(|i| (c[i] - q[i]).powi(2)).sum::<f64>() < r2;
+
+            // Araç dışında ama Termal Gözlük takılı: yaya termal + FOV-sınırlı radar (harici keşfedilenler 360°).
             let Some(f) = wb::feed_for(p.uuid) else {
-                if thermal_on.remove(&p.uuid) {
+                let gs = gmap.get(&p.uuid).filter(|g| g.equipped);
+                let Some(gs) = gs else {
+                    if thermal_on.remove(&p.uuid) {
+                        wb::remove_query(tq);
+                    }
+                    if radar_on.remove(&p.uuid) {
+                        wb::remove_query(rq);
+                    }
+                    continue;
+                };
+                let owner_key = p.entity_id as u32;
+                let eye_arr = [p.position[0], p.position[1] + 1.62, p.position[2]];
+                let eye = v3(eye_arr);
+                let (yaw, _pitch) = looks.get(&p.uuid).copied().unwrap_or((p.yaw, p.pitch));
+                let yrad = f64::from(yaw).to_radians();
+                let (fx, fz) = (-yrad.sin(), yrad.cos());
+                let own_foot = |e: &wb::EntityInfo| {
+                    e.entity_id == p.entity_id as u32 || e.player == Some(p.uuid)
+                };
+
+                if gs.vision > 0 {
+                    wb::set_query_around(tq, dimension, eye_arr, 96.0);
+                    thermal_on.insert(p.uuid);
+                    if send_thermal {
+                        let boxes: Vec<([f64; 3], [f64; 3])> = wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
+                            snap.entities
+                                .iter()
+                                .filter(|e| {
+                                    if own_foot(e) {
+                                        return false;
+                                    }
+                                    let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
+                                    if sens.is_discovered(owner_key, e.entity_id, now) {
+                                        return near(c, eye_arr, RADAR_RANGE * RADAR_RANGE);
+                                    }
+                                    near(c, eye_arr, 96.0 * 96.0) && sensors::visible(&*host, eye, e)
+                                })
+                                .map(|e| (e.min, e.max))
+                                .collect()
+                        });
+                        let _ = host.net_send_to_player(p.uuid, vnet::CH_THERMAL, &vnet::encode_thermal(&boxes));
+                    }
+                } else if thermal_on.remove(&p.uuid) {
                     wb::remove_query(tq);
                 }
-                if radar_on.remove(&p.uuid) {
-                    wb::remove_query(rq);
+
+                // Kask radarı: yalnız FOV (±45°, cos >= 0.707) + görüş çizgisi; harici keşfedilenler 360° görünür.
+                wb::set_query_around(rq, dimension, eye_arr, RADAR_RANGE);
+                radar_on.insert(p.uuid);
+                if !send_radar {
+                    continue;
                 }
+                let contacts: Vec<vnet::RadarContact> = wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
+                    snap.entities
+                        .iter()
+                        .filter_map(|e| {
+                            if own_foot(e) {
+                                return None;
+                            }
+                            let c = sensors::center(e);
+                            let (dx, dz) = (c.x - eye_arr[0], c.z - eye_arr[2]);
+                            let d2 = dx * dx + dz * dz;
+                            if d2 > RADAR_RANGE * RADAR_RANGE {
+                                return None;
+                            }
+                            let disc = sens.is_discovered(owner_key, e.entity_id, now);
+                            if !disc {
+                                if sensors::covered(&*host, c.x, e.max[1], c.z) {
+                                    return None;
+                                }
+                                let hdist = d2.sqrt().max(1e-4);
+                                let cos_fov = (dx * fx + dz * fz) / hdist;
+                                if cos_fov < 0.7071 || !sensors::visible(&*host, eye, e) {
+                                    return None;
+                                }
+                            }
+                            let mut flags = 0;
+                            if sensors::airborne(&*host, c.x, e.min[1], c.z) {
+                                flags |= vnet::RADAR_AIR;
+                            }
+                            if disc {
+                                flags |= vnet::RADAR_DISCOVERED;
+                            }
+                            if e.player.is_some() {
+                                flags |= vnet::RADAR_PLAYER;
+                            } else if e.kind.starts_with("sbw:") {
+                                flags |= vnet::RADAR_VEHICLE;
+                            }
+                            Some(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (c.y - eye_arr[1]) as f32, flags })
+                        })
+                        .collect()
+                });
+                let _ = host.net_send_to_player(p.uuid, vnet::CH_RADAR, &vnet::encode_radar(&contacts));
                 continue;
             };
             let jammed = sens.is_jammed(f.vehicle, now);
             let eye = v3(f.eye);
-            let near = |c: [f64; 3], p: [f64; 3], r2: f64| (0..3).map(|i| (c[i] - p[i]).powi(2)).sum::<f64>() < r2;
             let own = |e: &wb::EntityInfo| {
                 let c = sensors::center(e);
                 let inside = (0..3).all(|i| f.vehicle_pos[i] >= e.min[i] - 1.5 && f.vehicle_pos[i] <= e.max[i] + 1.5);

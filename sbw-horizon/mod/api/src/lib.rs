@@ -10,6 +10,7 @@ use std::time::Instant;
 mod engine;
 
 pub mod world_bridge;
+mod goggles;
 mod guns;
 mod hud_draw;
 mod render_fx;
@@ -684,6 +685,12 @@ struct Mod {
     flares: Mutex<Vec<FlareDecoy>>,
     /// Sunucu: hedef araç id -> son kilitlenme/füze uyarı sesi tick'i.
     lock_warn_at: Mutex<HashMap<u32, u64>>,
+    /// Sunucu: termal gözlük özel giyim slotu ve gizli destek durumu.
+    goggles: Mutex<HashMap<u128, goggles::GogglesState>>,
+    /// İstemci: yerel oyuncunun termal gözlük ve gizli destek durumu.
+    client_goggles: Mutex<goggles::ClientGoggles>,
+    /// İstemci: Shift basılı mı (Shift+K ile gözlük çıkarma).
+    shift_down: Mutex<bool>,
 }
 
 pub fn hooks() -> Box<dyn Hooks> {
@@ -725,6 +732,9 @@ pub fn hooks() -> Box<dyn Hooks> {
         client_looks: Mutex::new(HashMap::new()),
         flares: Mutex::new(Vec::new()),
         lock_warn_at: Mutex::new(HashMap::new()),
+        goggles: Mutex::new(HashMap::new()),
+        client_goggles: Mutex::new(goggles::ClientGoggles::default()),
+        shift_down: Mutex::new(false),
     })
 }
 
@@ -2821,7 +2831,8 @@ impl Hooks for Mod {
             let _ = host.net_send_to_server(CH_GRENADE_INPUT, &GrenadeInput::Cancel.encode());
         }
         let cur_gun = if host.playing() { self.held_gun(host) } else { None };
-        if cur_gun.is_some()
+        let gog_on = self.client_goggles.lock().unwrap().equipped;
+        if (cur_gun.is_some() || gog_on)
             && let Some(p) = host.player()
         {
             let mut msg = p.yaw.to_be_bytes().to_vec();
@@ -2913,22 +2924,58 @@ impl Hooks for Mod {
         // Ayarlar > Modlar'da değiştirilen tuş, kodun beklediği varsayılana çevrilir.
         let canonical = canonical_key(&*host, event.key);
         let key = canonical.as_str();
+        if key == "key.keyboard.left.shift" || key == "key.keyboard.right.shift" {
+            *self.shift_down.lock().unwrap() = event.pressed;
+        }
         if event.pressed && !host.playing() {
             return;
         }
+        if event.pressed && key == "key.keyboard.k" {
+            if wb::feed().is_some() {
+                let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
+                self.vision_mode.store(next, Ordering::Relaxed);
+                self.render_fx.set_vision_mode(next);
+                return;
+            }
+            if self.client_goggles.lock().unwrap().equipped {
+                if *self.shift_down.lock().unwrap() {
+                    self.vision_mode.store(0, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(0);
+                    let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_UNEQUIP]);
+                } else {
+                    let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
+                    self.vision_mode.store(next, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(next);
+                    let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_SET_VISION, next]);
+                }
+                return;
+            }
+        }
         if event.pressed
-            && key == "key.keyboard.k"
-            && wb::feed().is_some()
+            && key == "key.keyboard.right.bracket"
+            && wb::feed().is_none()
+            && self.client_goggles.lock().unwrap().equipped
+            && self.vision_mode.load(Ordering::Relaxed) > 0
         {
-            let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
-            self.vision_mode.store(next, Ordering::Relaxed);
-            self.render_fx.set_vision_mode(next);
+            let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_TOGGLE_SECRET]);
+            return;
+        }
+        if event.pressed
+            && key == "key.keyboard.n"
+            && wb::feed().is_none()
+            && self.client_goggles.lock().unwrap().secret_open
+        {
+            let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_NEXT_AMMO]);
             return;
         }
         if key == "key.keyboard.x" {
             // Basınca yeni hedef aranır; bırakınca kilit hedef kaybolana kadar korunur (sunucu, `sbw:vinput`).
             wb::with_client_input(|i| i.lock = event.pressed);
             if wb::feed().is_some_and(|f| f.armed_seat) {
+                return;
+            }
+            if wb::feed().is_none() && self.client_goggles.lock().unwrap().equipped {
+                let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_SET_LOCK, u8::from(event.pressed)]);
                 return;
             }
         }
@@ -2958,6 +3005,15 @@ impl Hooks for Mod {
             }
         }
         if key == "key.mouse.right" {
+            if event.pressed
+                && wb::feed().is_none()
+                && host.held().is_none()
+                && self.vision_mode.load(Ordering::Relaxed) > 0
+                && self.client_goggles.lock().unwrap().secret_open
+            {
+                let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_FIRE_SUPPORT]);
+                return;
+            }
             let held = Self::held_grenade(host);
             let mut active = self.client_grenade.lock().unwrap();
             if event.pressed && let Some(kind) = held {
@@ -3062,6 +3118,15 @@ impl Hooks for Mod {
         if !host.window() || !host.playing() {
             return Flow::Continue;
         }
+        if wb::feed().is_none()
+            && self.vision_mode.load(Ordering::Relaxed) > 0
+            && self.client_goggles.lock().unwrap().secret_open
+            && event.steps != 0.0
+        {
+            let dir: i8 = if event.steps > 0.0 { -1 } else { 1 };
+            let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_SCROLL_WEAPON, dir as u8]);
+            return Flow::Cancel;
+        }
         let Some(g) = self.held_gun(host) else {
             return Flow::Continue;
         };
@@ -3099,7 +3164,11 @@ impl Hooks for Mod {
         Flow::Continue
     }
 
-    fn net_from_client(&self, _host: &mut dyn Host, event: &mut NetFromClientEvent) {
+    fn net_from_client(&self, host: &mut dyn Host, event: &mut NetFromClientEvent) {
+        if event.channel == goggles::CH_GOGGLES {
+            self.handle_goggles_packet(host, event.player, event.data);
+            return;
+        }
         if event.channel == CH_GRENADE_INPUT {
             if let Some(input) = GrenadeInput::decode(event.data) {
                 let mut pending = self.grenade_inputs.lock().unwrap();
@@ -3157,6 +3226,10 @@ impl Hooks for Mod {
     }
 
     fn use_item(&self, host: &mut dyn Host, event: &mut UseItemEvent<'_>) -> Flow {
+        if &*event.stack.item == "sbw:thermal_imaging_goggles" {
+            self.handle_goggles_use(host);
+            return Flow::Cancel;
+        }
         if &*event.stack.item == "sbw:ammo_box" {
             self.handle_ammo_box_use(host);
             return Flow::Cancel;
@@ -3171,6 +3244,10 @@ impl Hooks for Mod {
     }
 
     fn use_item_on(&self, host: &mut dyn Host, event: &mut UseItemOnEvent<'_>) -> Flow {
+        if &*event.stack.item == "sbw:thermal_imaging_goggles" {
+            self.handle_goggles_use(host);
+            return Flow::Cancel;
+        }
         if &*event.stack.item == "sbw:ammo_box" {
             self.handle_ammo_box_use(host);
             return Flow::Cancel;
@@ -3338,6 +3415,7 @@ impl Hooks for Mod {
             );
         }
         self.step_thermal(host, event.dimension);
+        self.step_goggles_server(host, event.dimension);
     }
 
     fn net_from_server(&self, host: &mut dyn Host, event: &mut NetFromServerEvent) {
@@ -3475,6 +3553,20 @@ impl Hooks for Mod {
                 if let [mode @ 0..=2] = *event.data {
                     self.vision_mode.store(mode, Ordering::Relaxed);
                     self.render_fx.set_vision_mode(mode);
+                }
+            }
+            c if c == goggles::CH_GOGGLES => {
+                if let Some(cg) = goggles::decode_goggles_state(event.data) {
+                    if !cg.equipped && wb::feed().is_none() {
+                        self.vision_mode.store(0, Ordering::Relaxed);
+                        self.render_fx.set_vision_mode(0);
+                    }
+                    *self.client_goggles.lock().unwrap() = cg;
+                }
+            }
+            c if c == goggles::CH_GOGGLES_WEARERS => {
+                if let Some(list) = goggles::decode_wearers(event.data) {
+                    horizon_client::game::sbw_grenade_models::update_goggles(list);
                 }
             }
             c if c == vnet::CH_VSTATE => {
@@ -3968,11 +4060,19 @@ impl Hooks for Mod {
 
         // Termal (1) veya Gece Görüşü (2) açıkken yakındaki canlı mob/oyuncuların etrafına çerçeve; kendi aracı ve oyuncu gizli.
         let vmode = self.vision_mode.load(Ordering::Relaxed);
-        if vmode > 0 && wb::feed().is_some() {
+        let gog = self.client_goggles.lock().unwrap().clone();
+        if vmode > 0 && (wb::feed().is_some() || gog.equipped) {
             let box_col = if vmode == 2 { 0xFF44_FF66 } else { 0xFFFF_DD44 };
             for (min, max) in &self.client_vehicle.lock().unwrap().thermal {
                 event.primitives.box_outline(*min, *max, box_col, 1.8).through_walls();
             }
+        }
+        // Yaya gözlük manuel kilit (X): kırmızı 3B hedef hitbox'ı.
+        if wb::feed().is_none()
+            && gog.equipped
+            && let Some(ml) = gog.lock
+        {
+            event.primitives.box_outline(ml.min, ml.max, 0xFFFF_3030, 2.5).through_walls();
         }
 
         // X tuşu manuel kilitlenme: hedefin kırmızı 3B hitbox'ı + hız/yerçekimi kurşun önleme (lead indicator) kutusu.
@@ -4089,9 +4189,28 @@ impl Hooks for Mod {
                 drop(cv);
                 hud_draw::draw_vehicle_ammo(host, &mut *event.batch, &name, &status, reload);
             }
-        } else if self.vision_mode.load(Ordering::Relaxed) != 0 {
-            self.vision_mode.store(0, Ordering::Relaxed);
-            self.render_fx.set_vision_mode(0);
+        } else {
+            let cg = self.client_goggles.lock().unwrap().clone();
+            if cg.equipped {
+                let vmode = self.vision_mode.load(Ordering::Relaxed);
+                let radar = self.client_vehicle.lock().unwrap().radar.clone();
+                let pyaw = host.player().map_or(0.0, |p| p.yaw);
+                vehicle_hud::draw_goggles(
+                    &*host,
+                    &mut *event.batch,
+                    pyaw,
+                    vmode,
+                    cg.lock.is_some(),
+                    &radar,
+                    cg.secret_open,
+                    cg.weapon_idx,
+                    cg.ammo_idx,
+                    cg.cooldown_pct,
+                );
+            } else if self.vision_mode.load(Ordering::Relaxed) != 0 {
+                self.vision_mode.store(0, Ordering::Relaxed);
+                self.render_fx.set_vision_mode(0);
+            }
         }
         let Some(g) = self.held_gun(host) else {
             return;

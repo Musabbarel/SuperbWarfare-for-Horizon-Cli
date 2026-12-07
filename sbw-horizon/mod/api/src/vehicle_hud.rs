@@ -466,3 +466,121 @@ pub(crate) fn draw(
         host.text(batch, lbl, [m + 6.0, m + 5.0], 0x80_FF_A0, true);
     }
 }
+
+/// Yaya Termal Gözlük HUD'u: FOV konili mini radar (±45°), FLIR/NVG vizörü, X kilit ve Ü Gizli Destek paneli.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_goggles(
+    host: &dyn Host,
+    batch: &mut HudBatch,
+    player_yaw: f32,
+    vision_mode: u8,
+    manual_locked: bool,
+    contacts: &[RadarContact],
+    secret_open: bool,
+    weapon_idx: u8,
+    ammo_idx: u8,
+    cooldown_pct: u8,
+) {
+    let (w, h) = (batch.width, batch.height);
+
+    // 1. Sağ üst: FOV sınırlı mini radar (±45° görüş konisi; harici keşfedilenler 360° kırmızı).
+    const RANGE: f32 = 300.0;
+    let r = 54.0f32;
+    let c = [w - r - 10.0, r + 10.0];
+    disc(host, batch, c, r + 2.0, 0x8806_1A0E);
+    for k in [1.0f32, 2.0, 3.0] {
+        ring(host, batch, c, r * k / 3.0, 1.0, if k == 3.0 { 0xCC40_D060 } else { 0x4440_D060 });
+    }
+    // ±45° FOV tarama konisi sınır çizgileri (yukarı = bakış yönü).
+    line(host, batch, c, polar(c, -45.0, r), 1.4, 0xAA66_FF88);
+    line(host, batch, c, polar(c, 45.0, r), 1.4, 0xAA66_FF88);
+    line(host, batch, c, polar(c, 0.0, r), 0.9, 0x4466_FF88);
+
+    let yrad = f64::from(player_yaw).to_radians();
+    let (fx, fz) = (-yrad.sin(), yrad.cos());
+    let (rx, rz) = (-yrad.cos(), -yrad.sin());
+    let s = r / RANGE;
+    let mut sorted: Vec<&RadarContact> = contacts.iter().collect();
+    sorted.sort_by_key(|k| k.flags & (RADAR_AIR | RADAR_DISCOVERED));
+    for k in sorted {
+        let (dx, dz) = (f64::from(k.dx), f64::from(k.dz));
+        let (fwd, right) = ((dx * fx + dz * fz) as f32, (dx * rx + dz * rz) as f32);
+        let p = [c[0] + right * s, c[1] - fwd * s];
+        let (size, color) = if k.flags & RADAR_DISCOVERED != 0 {
+            (if k.flags & RADAR_AIR != 0 { 4.0 } else { 3.0 }, 0xFFFF_4040)
+        } else if k.flags & RADAR_AIR != 0 {
+            (3.5, 0xFFFF_DD33)
+        } else if k.flags & RADAR_VEHICLE != 0 {
+            (2.4, 0xFFE0_9040)
+        } else if k.flags & RADAR_PLAYER != 0 {
+            (2.0, 0xFF40_C0FF)
+        } else {
+            (1.3, 0xCCA0_E0A0)
+        };
+        host.fill(batch, [p[0] - size * 0.5, p[1] - size * 0.5, size, size], color);
+    }
+    host.quad(batch, [[c[0], c[1] - 4.0], [c[0], c[1] - 4.0], [c[0] + 3.0, c[1] + 3.0], [c[0] - 3.0, c[1] + 3.0]], 0xFFFF_FFFF);
+    let rt = "FOV RADAR 300m";
+    let rtw = host.text_width(rt);
+    host.text(batch, rt, [c[0] - rtw * 0.5, c[1] + r + 4.0], 0xAA_EE_AA, true);
+
+    // 2. FLIR / NVG vizör çerçevesi ve gözlük durumu.
+    if vision_mode > 0 {
+        let col = if vision_mode == 2 { 0xCC_44FF66 } else { 0xCC_70FF90 };
+        let m = 24.0f32;
+        let len = 18.0f32;
+        host.fill(batch, [m, m, len, 1.5], col);
+        host.fill(batch, [m, m, 1.5, len], col);
+        host.fill(batch, [w - m - len, m, len, 1.5], col);
+        host.fill(batch, [w - m - 1.5, m, 1.5, len], col);
+        host.fill(batch, [m, h - m - 1.5, len, 1.5], col);
+        host.fill(batch, [m, h - m - len, 1.5, len], col);
+        host.fill(batch, [w - m - len, h - m - 1.5, len, 1.5], col);
+        host.fill(batch, [w - m - 1.5, h - m - len, 1.5, len], col);
+        let lbl = if vision_mode == 2 {
+            "NVG // GOZLUK  [K] Mod  [U] Destek  [Shift+K] Cikar"
+        } else {
+            "FLIR // GOZLUK  [K] Mod  [U] Destek  [Shift+K] Cikar"
+        };
+        host.text(batch, lbl, [m + 6.0, m + 5.0], 0x80_FF_A0, true);
+    } else {
+        host.text(batch, "GOZLUK TAKILI  [K] Termal  [Shift+K] Cikar", [14.0, 12.0], 0xAA_EE_AA, true);
+    }
+
+    if manual_locked {
+        let lt = "[X] HEDEF KILITLI";
+        let ltw = host.text_width(lt);
+        host.text(batch, lt, [w * 0.5 - ltw * 0.5, 28.0], 0xFF_55_55, true);
+    }
+
+    // 3. Gizli Destek Bölümü paneli (sağ alt).
+    if secret_open && vision_mode > 0 {
+        let weapons = crate::goggles::SUPPORT_WEAPONS;
+        let idx = usize::from(weapon_idx) % weapons.len();
+        let wid = weapons[idx];
+        let (wname, sub) = if let Some(wd) = crate::engine::vehicle_weapon::weapon(wid) {
+            let sub = wd
+                .ammo
+                .get(usize::from(ammo_idx).min(wd.ammo.len().saturating_sub(1)))
+                .map_or("", |a| a.name);
+            (wd.name, sub)
+        } else {
+            ("Destek", "")
+        };
+        let l1 = format!("GIZLI DESTEK ({}/{})", idx + 1, weapons.len());
+        let l2 = if sub.is_empty() { wname.to_owned() } else { format!("{wname}  [{sub}]") };
+        let l3 = if cooldown_pct > 0 {
+            format!("HAZIRLANIYOR %{cooldown_pct}")
+        } else {
+            "Tekerlek: Silah | N: Tur | Bos El Sag Tik: Ates".to_owned()
+        };
+        let bw = host.text_width(&l1).max(host.text_width(&l2)).max(host.text_width(&l3)).max(190.0) + 16.0;
+        let bx = w - bw - 12.0;
+        let by = h - 58.0;
+        host.fill(batch, [bx, by, bw, 46.0], 0xB80A_1810);
+        host.fill(batch, [bx, by, bw, 1.5], 0xEE50_FF80);
+        host.text(batch, &l1, [bx + 8.0, by + 5.0], 0x70_FF_90, true);
+        host.text(batch, &l2, [bx + 8.0, by + 18.0], 0xFF_EE_70, true);
+        host.text(batch, &l3, [bx + 8.0, by + 31.0], if cooldown_pct > 0 { 0xFF_88_55 } else { 0xBB_DD_BB }, true);
+    }
+}

@@ -36,9 +36,15 @@ static DRONES: Mutex<Option<ModelFrames>> = Mutex::new(None);
 static SENSOR_DRONES: Mutex<Option<ModelFrames>> = Mutex::new(None);
 /// Yere yerleştirilmiş patlayıcılar (item, ayak konumu, yaw derece); api her karede yazar.
 static PLACED: Mutex<Vec<(&'static str, [f64; 3], f32)>> = Mutex::new(Vec::new());
+/// Termal gözlük takılı oyuncular (göz konumu, yaw derece, pitch derece); 3. şahıs ve diğer oyuncularda çizilir.
+static GOGGLES: Mutex<Vec<([f64; 3], f32, f32)>> = Mutex::new(Vec::new());
 
 pub fn update_placed(list: Vec<(&'static str, [f64; 3], f32)>) {
     *PLACED.lock().unwrap() = list;
+}
+
+pub fn update_goggles(list: Vec<([f64; 3], f32, f32)>) {
+    *GOGGLES.lock().unwrap() = list;
 }
 
 fn update_cache(slot: &Mutex<Option<ModelFrames>>, snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
@@ -197,6 +203,36 @@ impl Game<'_> {
             let state = self.resolve_item(&ItemStack::new(item, 1), DisplayContext::None, None, 0);
             let light = self.world.light(position.x.floor() as i32, (position.y + 0.2).floor() as i32, position.z.floor() as i32);
             self.submit_item_world(&state, pose, horizon_client::block_entity_render::vertex_light(light), out);
+        }
+        // Karakter dış görünüşü: termal gözlük takılı oyuncuların göz/kask önünde 3B gözlük modeli (1. şahısta kendini çizmez).
+        let goggles = GOGGLES.lock().unwrap().clone();
+        if !goggles.is_empty() {
+            let g_range = 64.0 * self.view_scale();
+            let g_ext = glam::DVec3::splat(0.4);
+            let g_state = self.resolve_item(&ItemStack::new("sbw:thermal_imaging_goggles", 1), DisplayContext::None, None, 0);
+            self.mark_entity(out.len(), "minecraft:item_display");
+            for (eye_arr, yaw_deg, pitch_deg) in goggles {
+                let eye = glam::DVec3::from_array(eye_arr);
+                if (eye - camera).length_squared() < 0.20 {
+                    continue;
+                }
+                let yr = f64::from(yaw_deg).to_radians();
+                let pr = f64::from(pitch_deg).to_radians();
+                let fwd = glam::DVec3::new(-yr.sin() * pr.cos(), -pr.sin(), yr.cos() * pr.cos());
+                let pos = eye + fwd * 0.27;
+                if !self.entity_in_view(camera, pos, g_range, pos - g_ext, pos + g_ext) {
+                    continue;
+                }
+                let rot = glam::Quat::from_rotation_y((-yaw_deg).to_radians())
+                    * glam::Quat::from_rotation_x(pitch_deg.to_radians());
+                let pose = glam::Mat4::from_scale_rotation_translation(
+                    glam::Vec3::splat(0.55),
+                    rot,
+                    (pos - camera).as_vec3(),
+                );
+                let light = self.world.light(pos.x.floor() as i32, pos.y.floor() as i32, pos.z.floor() as i32);
+                self.submit_item_world(&g_state, pose, horizon_client::block_entity_render::vertex_light(light), out);
+            }
         }
     }
 }

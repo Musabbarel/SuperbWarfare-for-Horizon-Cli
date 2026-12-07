@@ -1182,10 +1182,11 @@ pub fn queue_light(dimension: &str, pos: [i32; 3], on: bool) {
 
 /// Modun ayarlanabilir tuşları (Ayarlar > Modlar > sbw): ad, etiket, varsayılan. Kod varsayılan adlarla yazılır;
 /// basılan tuş `canonical_key` ile varsayılana çevrilir.
-pub const MOD_KEYS: [(&str, &str, &str); 11] = [
+pub const MOD_KEYS: [(&str, &str, &str); 12] = [
     ("vehicle_inventory", "Arac envanteri", "key.keyboard.g"),
     ("hover_lock", "Helikopter aski kilidi", "key.keyboard.h"),
     ("vision", "Termal / gece gorusu", "key.keyboard.k"),
+    ("secret_support", "Termal gozluk: gizli destek", "key.keyboard.right.bracket"),
     ("next_ammo", "Sonraki mermi / dron turu", "key.keyboard.n"),
     ("smoke", "Arac dumani / flare", "key.keyboard.v"),
     ("manual_lock", "Manuel kilit (basili tut)", "key.keyboard.x"),

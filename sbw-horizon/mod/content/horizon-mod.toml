@@ -1,10 +1,9 @@
-# Icerik modu (modeller, dokular, sesler, tarifler). Native modla AYNI id.
-# Kural: bilinmeyen anahtar reddedilir (deny_unknown_fields, crates/horizon-mods/src/manifest.rs).
+# Content mod manifest (models, textures, sounds, recipes, lang). Must match native mod id.
 id = "sbw"
 name = "Superb Warfare (Horizon)"
-version = "0.1.0"
-description = "Superb Warfare silahlari, patlayicilari ve araclari (resmi olmayan Horizon portu)"
+version = "0.2.1"
+description = "Unofficial Rust port of Superb Warfare (firearms, explosives, vehicles, armor tiers, flares, drones, thermal goggles) for Horizon."
 authors = []
 api = "0.2"
-side = "both"                 # "both" yazilmazsa varsayilan "client": sunucu surum denetimi yok sayar
+side = "both"
 capabilities = ["registries"]
