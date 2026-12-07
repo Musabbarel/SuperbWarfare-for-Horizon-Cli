@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:iron_ingot",
+    "b": "#sbw:common/storage_blocks/iron",
+    "c": "minecraft:smithing_table",
+    "d": "#sbw:common/glass_panes",
+    "e": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "aaa",
+    "bcd",
+    "eee"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:vehicle_assembling_table"
+  }
+}

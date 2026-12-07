@@ -1,0 +1,3860 @@
+[
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:aa_12_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#minecraft:wool",
+        16
+      ],
+      [
+        "#minecraft:boats",
+        1
+      ],
+      [
+        "minecraft:mutton",
+        8
+      ]
+    ],
+    "outputs": [
+      "sbw:air_sheep"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:ak_12_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ak_12_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:ak_47_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ak_47_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        24
+      ],
+      [
+        "minecraft:netherite_block",
+        3
+      ],
+      [
+        "sbw:laser_unit",
+        32
+      ],
+      [
+        "sbw:large_battery_pack",
+        1
+      ],
+      [
+        "sbw:annihilator_blueprint",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:annihilator"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:annihilator_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:annihilator_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:awm_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:awm_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        10
+      ],
+      [
+        "sbw:bl_132_blueprint",
+        1
+      ],
+      [
+        "sbw:cannon_core",
+        4
+      ]
+    ],
+    "outputs": [
+      "sbw:bl_132"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:bl_132_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:bocek_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/common",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:common_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/common",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:common_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint",
+      "sbw:mp_443_blueprint",
+      "sbw:marlin_blueprint",
+      "sbw:taser_blueprint",
+      "sbw:m_1911_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint",
+      "sbw:mp_443_blueprint",
+      "sbw:marlin_blueprint",
+      "sbw:taser_blueprint",
+      "sbw:m_1911_blueprint"
+    ],
+    "count": 2,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mp_443_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:marlin_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:taser_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_1911_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint",
+      "sbw:mp_443_blueprint",
+      "sbw:marlin_blueprint",
+      "sbw:taser_blueprint",
+      "sbw:m_1911_blueprint"
+    ],
+    "count": 1,
+    "ticks": 60
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:common_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:enlargement_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint",
+      "sbw:mp_443_blueprint",
+      "sbw:marlin_blueprint",
+      "sbw:taser_blueprint",
+      "sbw:m_1911_blueprint",
+      "sbw:glock_18_blueprint",
+      "sbw:m_79_blueprint",
+      "sbw:m_4_blueprint",
+      "sbw:sks_blueprint",
+      "sbw:m_870_blueprint",
+      "sbw:ak_47_blueprint",
+      "sbw:k_98_blueprint",
+      "sbw:mosin_nagant_blueprint",
+      "sbw:m_2_hb_blueprint",
+      "sbw:hk_416_blueprint",
+      "sbw:ak_12_blueprint",
+      "sbw:qbz_95_blueprint",
+      "sbw:rpg_blueprint",
+      "sbw:hunting_rifle_blueprint",
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:devotion_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:devotion_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/epic",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:epic_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/epic",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:epic_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint",
+      "sbw:rpk_blueprint",
+      "sbw:vector_blueprint",
+      "sbw:mk_14_blueprint",
+      "sbw:m_60_blueprint",
+      "sbw:svd_blueprint",
+      "sbw:m_98b_blueprint",
+      "sbw:devotion_blueprint",
+      "sbw:insidious_blueprint",
+      "sbw:qbz_191_blueprint",
+      "sbw:awm_blueprint",
+      "sbw:igla_9k38_blueprint",
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint",
+      "sbw:rpk_blueprint",
+      "sbw:vector_blueprint",
+      "sbw:mk_14_blueprint",
+      "sbw:m_60_blueprint",
+      "sbw:svd_blueprint",
+      "sbw:m_98b_blueprint",
+      "sbw:devotion_blueprint",
+      "sbw:insidious_blueprint",
+      "sbw:qbz_191_blueprint",
+      "sbw:awm_blueprint",
+      "sbw:igla_9k38_blueprint",
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 2,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rpk_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:vector_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mk_14_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_60_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:svd_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_98b_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:devotion_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:insidious_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:qbz_191_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:awm_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:igla_9k38_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 1,
+    "ticks": 1500
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint",
+      "sbw:rpk_blueprint",
+      "sbw:vector_blueprint",
+      "sbw:mk_14_blueprint",
+      "sbw:m_60_blueprint",
+      "sbw:svd_blueprint",
+      "sbw:m_98b_blueprint",
+      "sbw:devotion_blueprint",
+      "sbw:insidious_blueprint",
+      "sbw:qbz_191_blueprint",
+      "sbw:awm_blueprint",
+      "sbw:igla_9k38_blueprint",
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 1,
+    "ticks": 300
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:epic_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:enlargement_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bocek_blueprint",
+      "sbw:rpk_blueprint",
+      "sbw:vector_blueprint",
+      "sbw:mk_14_blueprint",
+      "sbw:m_60_blueprint",
+      "sbw:svd_blueprint",
+      "sbw:m_98b_blueprint",
+      "sbw:devotion_blueprint",
+      "sbw:insidious_blueprint",
+      "sbw:qbz_191_blueprint",
+      "sbw:awm_blueprint",
+      "sbw:igla_9k38_blueprint",
+      "sbw:sentinel_blueprint",
+      "sbw:aa_12_blueprint",
+      "sbw:ntw_20_blueprint",
+      "sbw:minigun_blueprint",
+      "sbw:javelin_blueprint",
+      "sbw:mk_42_blueprint",
+      "sbw:mle_1934_blueprint",
+      "sbw:annihilator_blueprint",
+      "sbw:hpj_11_blueprint",
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:glock_17_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_17_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:glock_18_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:hk_416_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hk_416_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        5
+      ],
+      [
+        "sbw:hpj_11_blueprint",
+        1
+      ],
+      [
+        "sbw:cannon_core",
+        1
+      ],
+      [
+        "sbw:medium_battery_pack",
+        1
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ],
+      [
+        "minecraft:observer",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hpj_11"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:hpj_11_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hpj_11_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:hunting_rifle_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hunting_rifle_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:igla_9k38_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:igla_9k38_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:insidious_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:insidious_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:javelin_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:javelin_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:k_98_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:k_98_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/plates/copper",
+        144
+      ],
+      [
+        "#sbw:common/glass_panes",
+        288
+      ],
+      [
+        "minecraft:redstone",
+        144
+      ],
+      [
+        "minecraft:iron_ingot",
+        144
+      ]
+    ],
+    "outputs": [
+      "sbw:large_battery_pack"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        1
+      ],
+      [
+        "sbw:laser_unit",
+        1
+      ],
+      [
+        "sbw:small_battery_pack",
+        1
+      ],
+      [
+        "sbw:motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:laser_tower"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/legendary",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:legendary_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/legendary",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:legendary_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint",
+      "sbw:ntw_20_blueprint",
+      "sbw:minigun_blueprint",
+      "sbw:javelin_blueprint",
+      "sbw:mk_42_blueprint",
+      "sbw:mle_1934_blueprint",
+      "sbw:annihilator_blueprint",
+      "sbw:hpj_11_blueprint",
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint",
+      "sbw:ntw_20_blueprint",
+      "sbw:minigun_blueprint",
+      "sbw:javelin_blueprint",
+      "sbw:mk_42_blueprint",
+      "sbw:mle_1934_blueprint",
+      "sbw:annihilator_blueprint",
+      "sbw:hpj_11_blueprint",
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 2,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ntw_20_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:minigun_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:javelin_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mk_42_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mle_1934_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:annihilator_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hpj_11_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 1,
+    "ticks": 3000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint",
+      "sbw:ntw_20_blueprint",
+      "sbw:minigun_blueprint",
+      "sbw:javelin_blueprint",
+      "sbw:mk_42_blueprint",
+      "sbw:mle_1934_blueprint",
+      "sbw:annihilator_blueprint",
+      "sbw:hpj_11_blueprint",
+      "sbw:bl_132_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:legendary_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:enlargement_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:aa_12_blueprint",
+      "sbw:ntw_20_blueprint",
+      "sbw:minigun_blueprint",
+      "sbw:javelin_blueprint",
+      "sbw:mk_42_blueprint",
+      "sbw:mle_1934_blueprint",
+      "sbw:annihilator_blueprint",
+      "sbw:hpj_11_blueprint",
+      "sbw:bl_132_blueprint",
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 1,
+    "ticks": 6000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_1911_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_1911_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_2_hb_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_2_hb_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_4_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_4_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_60_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_60_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_79_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_79_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_870_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_870_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:m_98b_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_98b_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:marlin_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:marlin_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/plates/copper",
+        36
+      ],
+      [
+        "#sbw:common/glass_panes",
+        72
+      ],
+      [
+        "minecraft:redstone",
+        36
+      ],
+      [
+        "minecraft:iron_ingot",
+        36
+      ]
+    ],
+    "outputs": [
+      "sbw:medium_battery_pack"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:minigun_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:minigun_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mk_14_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mk_14_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        6
+      ],
+      [
+        "sbw:mk_42_blueprint",
+        1
+      ],
+      [
+        "sbw:cannon_core",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mk_42"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mk_42_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mk_42_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        8
+      ],
+      [
+        "sbw:mle_1934_blueprint",
+        1
+      ],
+      [
+        "sbw:cannon_core",
+        2
+      ]
+    ],
+    "outputs": [
+      "sbw:mle_1934"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mle_1934_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mle_1934_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mosin_nagant_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mosin_nagant_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mp_443_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mp_443_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:mp_5_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:ntw_20_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ntw_20_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        9
+      ],
+      [
+        "sbw:laser_unit",
+        16
+      ],
+      [
+        "sbw:large_battery_pack",
+        1
+      ],
+      [
+        "sbw:track",
+        2
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:prism_tank"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:qbz_191_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:qbz_191_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:qbz_95_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:qbz_95_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:ql_1031_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ql_1031_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/rare",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rare_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/rare",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rare_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint",
+      "sbw:m_79_blueprint",
+      "sbw:m_4_blueprint",
+      "sbw:sks_blueprint",
+      "sbw:m_870_blueprint",
+      "sbw:ak_47_blueprint",
+      "sbw:k_98_blueprint",
+      "sbw:mosin_nagant_blueprint",
+      "sbw:m_2_hb_blueprint",
+      "sbw:hk_416_blueprint",
+      "sbw:ak_12_blueprint",
+      "sbw:qbz_95_blueprint",
+      "sbw:rpg_blueprint",
+      "sbw:hunting_rifle_blueprint",
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint",
+      "sbw:m_79_blueprint",
+      "sbw:m_4_blueprint",
+      "sbw:sks_blueprint",
+      "sbw:m_870_blueprint",
+      "sbw:ak_47_blueprint",
+      "sbw:k_98_blueprint",
+      "sbw:mosin_nagant_blueprint",
+      "sbw:m_2_hb_blueprint",
+      "sbw:hk_416_blueprint",
+      "sbw:ak_12_blueprint",
+      "sbw:qbz_95_blueprint",
+      "sbw:rpg_blueprint",
+      "sbw:hunting_rifle_blueprint",
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_79_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_4_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sks_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_870_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ak_47_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:k_98_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mosin_nagant_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:m_2_hb_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hk_416_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ak_12_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:qbz_95_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rpg_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:hunting_rifle_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 1,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint",
+      "sbw:m_79_blueprint",
+      "sbw:m_4_blueprint",
+      "sbw:sks_blueprint",
+      "sbw:m_870_blueprint",
+      "sbw:ak_47_blueprint",
+      "sbw:k_98_blueprint",
+      "sbw:mosin_nagant_blueprint",
+      "sbw:m_2_hb_blueprint",
+      "sbw:hk_416_blueprint",
+      "sbw:ak_12_blueprint",
+      "sbw:qbz_95_blueprint",
+      "sbw:rpg_blueprint",
+      "sbw:hunting_rifle_blueprint",
+      "sbw:mp_5_blueprint"
+    ],
+    "count": 1,
+    "ticks": 120
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rare_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:enlargement_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:glock_18_blueprint",
+      "sbw:m_79_blueprint",
+      "sbw:m_4_blueprint",
+      "sbw:sks_blueprint",
+      "sbw:m_870_blueprint",
+      "sbw:ak_47_blueprint",
+      "sbw:k_98_blueprint",
+      "sbw:mosin_nagant_blueprint",
+      "sbw:m_2_hb_blueprint",
+      "sbw:hk_416_blueprint",
+      "sbw:ak_12_blueprint",
+      "sbw:qbz_95_blueprint",
+      "sbw:rpg_blueprint",
+      "sbw:hunting_rifle_blueprint",
+      "sbw:mp_5_blueprint",
+      "sbw:bocek_blueprint",
+      "sbw:rpk_blueprint",
+      "sbw:vector_blueprint",
+      "sbw:mk_14_blueprint",
+      "sbw:m_60_blueprint",
+      "sbw:svd_blueprint",
+      "sbw:m_98b_blueprint",
+      "sbw:devotion_blueprint",
+      "sbw:insidious_blueprint",
+      "sbw:qbz_191_blueprint",
+      "sbw:awm_blueprint",
+      "sbw:igla_9k38_blueprint",
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rpg_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rpg_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:rpk_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:rpk_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:secondary_cataclysm_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:secondary_cataclysm_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:sentinel_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sentinel_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:sks_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sks_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/plates/copper",
+        4
+      ],
+      [
+        "#sbw:common/glass_panes",
+        8
+      ],
+      [
+        "minecraft:redstone",
+        4
+      ],
+      [
+        "minecraft:iron_ingot",
+        4
+      ]
+    ],
+    "outputs": [
+      "sbw:small_battery_pack"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        2
+      ],
+      [
+        "minecraft:chest",
+        1
+      ],
+      [
+        "sbw:medium_battery_pack",
+        1
+      ],
+      [
+        "sbw:wheel",
+        4
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sodayo_pick_up"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        3
+      ],
+      [
+        "sbw:medium_battery_pack",
+        1
+      ],
+      [
+        "sbw:wheel",
+        4
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ],
+      [
+        "sbw:mortar_barrel",
+        12
+      ]
+    ],
+    "outputs": [
+      "sbw:sodayo_pick_up_rocket"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        3
+      ],
+      [
+        "sbw:medium_battery_pack",
+        1
+      ],
+      [
+        "sbw:wheel",
+        4
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ],
+      [
+        "minecraft:dispenser",
+        1
+      ],
+      [
+        "sbw:mortar_barrel",
+        1
+      ],
+      [
+        "sbw:artillery_indicator",
+        1
+      ],
+      [
+        "sbw:mortar_bipod",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:sodayo_pick_up_tow"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:super_star_shooter_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/superb",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:superb_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/superb",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:superb_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:superb_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 1,
+    "ticks": 6000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:superb_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 2,
+    "ticks": 6000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:superb_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 1,
+    "ticks": 6000
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:superb_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:super_star_shooter_blueprint"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:svd_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:svd_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:taser_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:taser_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "minecraft:iron_ingot",
+        5
+      ],
+      [
+        "#minecraft:boats",
+        1
+      ],
+      [
+        "sbw:battery",
+        1
+      ],
+      [
+        "sbw:propeller",
+        1
+      ],
+      [
+        "sbw:motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:tiny_speedboat"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#minecraft:planks",
+        5
+      ],
+      [
+        "sbw:battery",
+        1
+      ],
+      [
+        "minecraft:minecart",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:tom_6"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "minecraft:dispenser",
+        1
+      ],
+      [
+        "sbw:mortar_barrel",
+        1
+      ],
+      [
+        "sbw:artillery_indicator",
+        1
+      ],
+      [
+        "sbw:mortar_bipod",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:tow"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:trachelium_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:trachelium_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        8
+      ],
+      [
+        "minecraft:chest",
+        4
+      ],
+      [
+        "sbw:medium_battery_pack",
+        1
+      ],
+      [
+        "sbw:wheel",
+        6
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:truck"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        1
+      ],
+      [
+        "sbw:mortar_barrel",
+        12
+      ],
+      [
+        "sbw:wheel",
+        2
+      ]
+    ],
+    "outputs": [
+      "sbw:type_63"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:vector_blueprint",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:vector_blueprint"
+    ],
+    "count": 2,
+    "ticks": 600
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/ingots/steel",
+        1
+      ],
+      [
+        "#sbw:common/ingots/iron",
+        2
+      ],
+      [
+        "#sbw:common/ingots/copper",
+        2
+      ]
+    ],
+    "outputs": [
+      "sbw:vehicle_key"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/ingots/steel",
+        1
+      ],
+      [
+        "minecraft:paper",
+        4
+      ]
+    ],
+    "outputs": [
+      "sbw:vehicle_reset_kit"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/virtual",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:virtual_blueprint_data_chip"
+    ],
+    "count": 1,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "#sbw:blueprint/virtual",
+        1
+      ],
+      [
+        "sbw:data_chip_substrate",
+        1
+      ],
+      [
+        "minecraft:amethyst_shard",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:virtual_blueprint_data_chip"
+    ],
+    "count": 2,
+    "ticks": 200
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:trachelium_blueprint",
+      "sbw:secondary_cataclysm_blueprint",
+      "sbw:ql_1031_blueprint"
+    ],
+    "count": 1,
+    "ticks": 2400
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:boost_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:trachelium_blueprint",
+      "sbw:secondary_cataclysm_blueprint",
+      "sbw:ql_1031_blueprint"
+    ],
+    "count": 2,
+    "ticks": 2400
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:trachelium_blueprint"
+    ],
+    "count": 1,
+    "ticks": 2400
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:secondary_cataclysm_blueprint"
+    ],
+    "count": 1,
+    "ticks": 2400
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:directional_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:ql_1031_blueprint"
+    ],
+    "count": 1,
+    "ticks": 2400
+  },
+  {
+    "research": true,
+    "inputs": [
+      [
+        "sbw:virtual_blueprint_data_chip",
+        1
+      ],
+      [
+        "minecraft:paper",
+        1
+      ],
+      [
+        "minecraft:lapis_lazuli",
+        1
+      ],
+      [
+        "sbw:effective_research_module",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:trachelium_blueprint",
+      "sbw:secondary_cataclysm_blueprint",
+      "sbw:ql_1031_blueprint"
+    ],
+    "count": 1,
+    "ticks": 480
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "#sbw:common/storage_blocks/steel",
+        10
+      ],
+      [
+        "sbw:cemented_carbide_block",
+        2
+      ],
+      [
+        "minecraft:redstone_block",
+        8
+      ],
+      [
+        "sbw:laser_unit",
+        9
+      ],
+      [
+        "sbw:medium_battery_pack",
+        2
+      ],
+      [
+        "sbw:large_motor",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:waveforce_tower"
+    ],
+    "count": 1,
+    "ticks": 0
+  },
+  {
+    "research": false,
+    "inputs": [
+      [
+        "sbw:wheel",
+        2
+      ],
+      [
+        "sbw:cell",
+        1
+      ],
+      [
+        "sbw:motor",
+        1
+      ],
+      [
+        "minecraft:minecart",
+        1
+      ]
+    ],
+    "outputs": [
+      "sbw:wheel_chair"
+    ],
+    "count": 1,
+    "ticks": 0
+  }
+]

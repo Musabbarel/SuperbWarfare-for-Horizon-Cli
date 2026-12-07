@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/nuggets/iron",
+    "b": "#sbw:common/gems/lapis",
+    "c": "#sbw:common/ingots/copper",
+    "d": "#sbw:common/dusts/redstone"
+  },
+  "pattern": [
+    " a ",
+    "bcd",
+    "bcd"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:motor"
+  }
+}

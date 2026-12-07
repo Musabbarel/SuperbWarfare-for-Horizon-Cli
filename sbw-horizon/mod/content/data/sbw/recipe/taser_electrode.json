@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:lightning_rod",
+    "b": "minecraft:string"
+  },
+  "pattern": [
+    "a a",
+    "b b",
+    "b b"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:taser_electrode"
+  }
+}

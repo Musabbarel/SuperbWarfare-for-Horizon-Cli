@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "b": "#sbw:common/ingots/iron",
+    "c": "minecraft:compass",
+    "d": "#sbw:common/gems/quartz",
+    "e": "minecraft:comparator"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    "ded"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:seeker"
+  }
+}

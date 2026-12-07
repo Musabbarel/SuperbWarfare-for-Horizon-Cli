@@ -12,7 +12,9 @@ mod engine;
 pub mod world_bridge;
 mod guns;
 mod hud_draw;
+mod render_fx;
 mod sensors;
+mod stations;
 mod vehicle_fire;
 mod vehicle_net;
 mod vehicle_hud;
@@ -332,6 +334,14 @@ struct Tracked {
     last_lock_sent: bool,
 }
 
+struct FlareDecoy {
+    id: u32,
+    dimension: String,
+    pos: Vec3,
+    vel: Vec3,
+    ttl: u32,
+}
+
 struct ServerOrdnance {
     dimension: String,
     owner: u128,
@@ -341,6 +351,10 @@ struct ServerOrdnance {
     wire: bool,
     /// Roket yükü: 0 normal, 1 yakıcı, 2 zehirli, 3 duman, 4 körlük/parlama (`RocketPayload`).
     payload: u8,
+    /// Mühimmat deliş sınıfı (`PenetrationClass as u8`).
+    penetration: u8,
+    /// Flare'e saptıysa takip ettiği sahte hedef kimliği.
+    decoy_id: Option<u32>,
 }
 
 /// Silahlı pikap taretinin sunucu durumu (tek oyunculu; sbw_world::VehicleFeed beslemesiyle sürülür).
@@ -411,6 +425,8 @@ struct Flight {
     special: bool,
     /// Top mermisi (patlar, AP/APFSDS blok deler); None = makineli mermi.
     cannon: Option<CannonShot>,
+    /// Mühimmat deliş sınıfı (`PenetrationClass as u8`).
+    penetration: u8,
 }
 
 /// Top mermisinin durumu: `scale` delinen bloklarla azalan hız/hasar/patlama çarpanı.
@@ -621,6 +637,7 @@ struct Deployable {
 }
 
 struct Mod {
+    stations: Mutex<HashMap<u128, stations::Session>>,
     guns_def: Vec<GunDef>,
     guns: Mutex<HashMap<u128, Tracked>>,
     pending: Mutex<HashMap<u128, Vec<Input>>>,
@@ -648,6 +665,8 @@ struct Mod {
     visuals: Mutex<ClientVisuals>,
     /// 0 = Kapalı, 1 = Termal (FLIR), 2 = Gece Görüşü (NVG).
     vision_mode: std::sync::atomic::AtomicU8,
+    /// Faz 7: world_drawn FLIR/NVG shader + GPU partikül renderer.
+    render_fx: render_fx::RenderFx,
     /// Sunucu: termal sorgusu açık oyuncular.
     thermal_players: Mutex<HashSet<u128>>,
     /// X tuşu basılı tutma manuel kilitlenme (sunucu, oyuncu başına; hitbox + kurşun önleme göstergesi).
@@ -661,10 +680,15 @@ struct Mod {
     /// Sunucu: son `sbw:deploy` yayınında öğesi olan boyutlar (boşalınca bir kez boş liste gider).
     deploy_dims: Mutex<HashSet<String>>,
     client_looks: Mutex<HashMap<u128, (f32, f32)>>,
+    /// Sunucu: havadaki flare/chaff fişekleri (sapan füzelerin hedef noktaları).
+    flares: Mutex<Vec<FlareDecoy>>,
+    /// Sunucu: hedef araç id -> son kilitlenme/füze uyarı sesi tick'i.
+    lock_warn_at: Mutex<HashMap<u32, u64>>,
 }
 
 pub fn hooks() -> Box<dyn Hooks> {
     Box::new(Mod {
+        stations: Mutex::default(),
         guns_def: gun_table(),
         guns: Mutex::new(HashMap::new()),
         pending: Mutex::new(HashMap::new()),
@@ -690,6 +714,7 @@ pub fn hooks() -> Box<dyn Hooks> {
         hit_marker: Mutex::new(None),
         visuals: Mutex::new(ClientVisuals::default()),
         vision_mode: std::sync::atomic::AtomicU8::new(0),
+        render_fx: render_fx::RenderFx::new(),
         thermal_players: Mutex::new(HashSet::new()),
         manual_lock: Mutex::new(HashMap::new()),
         client_vehicle: Mutex::new(ClientVehicle::default()),
@@ -698,6 +723,8 @@ pub fn hooks() -> Box<dyn Hooks> {
         deployables: Mutex::new(Vec::new()),
         deploy_dims: Mutex::new(HashSet::new()),
         client_looks: Mutex::new(HashMap::new()),
+        flares: Mutex::new(Vec::new()),
+        lock_warn_at: Mutex::new(HashMap::new()),
     })
 }
 
@@ -759,12 +786,12 @@ impl BallisticWorld for ServerWorld<'_> {
 }
 
 enum Impact {
-    Entity { entity_id: u32, normal: f32, absolute: f32, headshot: bool, owner: u128, from: [f64; 3], point: [f64; 3], kind: HitKind },
+    Entity { entity_id: u32, normal: f32, absolute: f32, headshot: bool, owner: u128, from: [f64; 3], point: [f64; 3], kind: HitKind, penetration: u8 },
     Block { point: [f64; 3] },
     /// AP/APFSDS'in deldiği bloklar.
     Pierce { destroyed: Vec<[i32; 3]> },
     /// Top mermisi patlaması (`scale`: delinen bloklarla biriken çarpan zaten uygulanmış).
-    Blast { owner: u128, at: [f64; 3], damage: f64, radius: f64 },
+    Blast { owner: u128, at: [f64; 3], damage: f64, radius: f64, penetration: u8 },
 }
 
 fn read_gun_state(host: &dyn Host, stack: &ItemStack, base: &GunData) -> SavedState {
@@ -1041,6 +1068,10 @@ impl Mod {
                     })
                 {
                     let _ = host.play_sound(snd, arr(eye), 7, 0.85, 1.0);
+                    if let Some(tid) = t.lock.target_id {
+                        let warn_snd = if lstate == 2 { "sbw:warning_locked" } else { "sbw:warning_locking" };
+                        self.warn_locked_target(host, tid, t.lock.target_pos, warn_snd, 12);
+                    }
                 }
             } else {
                 self.clear_player_lock_query(uuid);
@@ -1171,6 +1202,8 @@ impl Mod {
                     last_target_pos: last_tpos,
                     wire: false,
                     payload: 0,
+                    penetration: vw::ordnance_penetration(ord_kind as u8) as u8,
+                    decoy_id: None,
                 });
                 Self::refresh_ord_queries_locked(&ords, &self.ord_queries, &player.dimension);
                 fired_guided = ord_kind.is_guided();
@@ -1204,6 +1237,7 @@ impl Mod {
                         hit_kind: if is_taser { HitKind::Shock } else { HitKind::Bullet },
                         special: is_bow || is_taser,
                         cannon: None,
+                        penetration: vw::infantry_gun_penetration(&def.id) as u8,
                     });
                 }
                 Self::refresh_queries_locked(&flights, &self.queries, &player.dimension);
@@ -1453,7 +1487,7 @@ impl Mod {
                         };
                         if !cannon.pierces {
                             impacts.push(Impact::Blast {
-                                owner: f.owner, at: arr(point), damage: cannon.explosion_damage, radius: cannon.explosion_radius,
+                                owner: f.owner, at: arr(point), damage: cannon.explosion_damage, radius: cannon.explosion_radius, penetration: f.penetration,
                             });
                             return false;
                         }
@@ -1478,6 +1512,7 @@ impl Mod {
                                 at: out.end,
                                 damage: cannon.explosion_damage * scale,
                                 radius: cannon.explosion_radius * scale,
+                                penetration: f.penetration,
                             });
                             return false;
                         }
@@ -1495,6 +1530,7 @@ impl Mod {
                                 at: pt,
                                 damage: cannon.explosion_damage * scale,
                                 radius: cannon.explosion_radius * scale,
+                                penetration: f.penetration,
                             });
                         }
                         impacts.push(Impact::Entity {
@@ -1506,6 +1542,7 @@ impl Mod {
                             from: arr(f.bullet.origin),
                             point: pt,
                             kind: f.hit_kind,
+                            penetration: f.penetration,
                         });
                         false
                     }
@@ -1526,9 +1563,9 @@ impl Mod {
         self.send_tracers(host, dimension, &tracers);
         for imp in impacts {
             match imp {
-                Impact::Entity { entity_id, normal, absolute, headshot, owner, from, point, kind } => {
+                Impact::Entity { entity_id, normal, absolute, headshot, owner, from, point, kind, penetration } => {
                     if normal > 0.0 || absolute <= 0.0 {
-                        wb::queue_damage(dimension, entity_id, normal, Some(owner), headshot, kind, Some(from));
+                        wb::queue_damage(dimension, entity_id, normal, Some(owner), headshot, kind, Some(from), penetration);
                     }
                     if absolute > 0.0 {
                         wb::queue_damage(
@@ -1539,6 +1576,7 @@ impl Mod {
                             headshot,
                             HitKind::BulletAbsolute,
                             Some(from),
+                            penetration,
                         );
                     }
                     if headshot {
@@ -1574,7 +1612,7 @@ impl Mod {
                         );
                     }
                 }
-                Impact::Blast { owner, at, damage, radius } => {
+                Impact::Blast { owner, at, damage, radius, penetration } => {
                     let players = host.server_players();
                     let det = Detonation {
                         owner,
@@ -1589,6 +1627,7 @@ impl Mod {
                         direct_damage: 0.0,
                         ignore_entity: wb::last_vehicle(owner),
                         payload: 0,
+                        penetration,
                     };
                     apply_detonation(host, dimension, &players, &det);
                 }
@@ -1734,7 +1773,7 @@ impl Mod {
                         wb::queue_explosion(&dim, c4.pos, 7.5, false, true);
                         let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ExplosionEmitter), None, c4.pos, [0.5, 0.5, 0.5], 0.1, 2);
                         for e in wb::entities_in(&dim, [c4.pos[0] - 8.0, c4.pos[1] - 4.0, c4.pos[2] - 8.0], [c4.pos[0] + 8.0, c4.pos[1] + 6.0, c4.pos[2] + 8.0]) {
-                            wb::queue_damage(&dim, e.entity_id, 220.0, Some(uuid), false, HitKind::Explosion, Some(c4.pos));
+                            wb::queue_damage(&dim, e.entity_id, 220.0, Some(uuid), false, HitKind::Explosion, Some(c4.pos), vw::PenetrationClass::StrongHeavyBomb as u8);
                         }
                     }
                     let _ = host.action_bar(uuid, Text::literal(format!("[sbw] {} adet C4 patlatıldı!", count)));
@@ -1876,20 +1915,25 @@ impl Mod {
                 } else {
                     m.pos
                 };
-                triggered.push((idx, m.owner, blast_pos, dmg, exp_r));
+                let mine_pen = match m.kind {
+                    DeployableKind::Tm62 | DeployableKind::Ptkm1r => vw::PenetrationClass::StrongApMissile as u8,
+                    DeployableKind::C4 => vw::PenetrationClass::StrongHeavyBomb as u8,
+                    DeployableKind::Claymore | DeployableKind::Blu43 => vw::PenetrationClass::Weak as u8,
+                };
+                triggered.push((idx, m.owner, blast_pos, dmg, exp_r, mine_pen));
             }
         }
         if !triggered.is_empty() {
             triggered.sort_by(|a, b| b.0.cmp(&a.0));
             let mut deps = self.deployables.lock().unwrap();
-            for (idx, owner, pos, dmg, exp_r) in triggered {
+            for (idx, owner, pos, dmg, exp_r, mine_pen) in triggered {
                 if idx < deps.len() {
                     deps.remove(idx);
                 }
                 wb::queue_explosion(dimension, pos, exp_r, false, true);
                 let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ExplosionEmitter), None, pos, [0.4, 0.4, 0.4], 0.1, 2);
                 for e in wb::entities_in(dimension, [pos[0] - f64::from(exp_r), pos[1] - 3.0, pos[2] - f64::from(exp_r)], [pos[0] + f64::from(exp_r), pos[1] + 5.0, pos[2] + f64::from(exp_r)]) {
-                    wb::queue_damage(dimension, e.entity_id, dmg, Some(owner), false, HitKind::Explosion, Some(pos));
+                    wb::queue_damage(dimension, e.entity_id, dmg, Some(owner), false, HitKind::Explosion, Some(pos), mine_pen);
                 }
             }
         }
@@ -2126,6 +2170,8 @@ impl Mod {
                 last_target_pos: None,
                 wire: false,
                 payload: 0,
+                penetration: vw::ordnance_penetration(kind as u8) as u8,
+                decoy_id: None,
             });
             Self::refresh_ord_queries_locked(&ords, &self.ord_queries, &player.dimension);
         }
@@ -2133,8 +2179,46 @@ impl Mod {
     }
 
 
+    pub(crate) fn warn_locked_target(&self, host: &mut dyn Host, target_id: u32, pos: [f64; 3], sound: &str, interval: u64) {
+        let now = SERVER_TICKS.load(Ordering::Relaxed);
+        let mut map = self.lock_warn_at.lock().unwrap();
+        let last = map.get(&target_id).copied().unwrap_or(0);
+        if now.saturating_sub(last) >= interval {
+            map.insert(target_id, now);
+            drop(map);
+            let _ = host.play_sound(sound, pos, 7, 3.0, 1.0);
+        }
+    }
+
     fn step_ordnances(&self, host: &mut dyn Host, dimension: &str) {
         Self::zone_particles(host, dimension);
+
+        // Havadaki flare fişeklerini güncelle ve konum haritasını çıkar.
+        let mut flare_positions: HashMap<u32, Vec3> = HashMap::new();
+        let mut flare_fx: Vec<[f64; 3]> = Vec::new();
+        {
+            let mut flares = self.flares.lock().unwrap();
+            flares.retain_mut(|fl| {
+                if fl.dimension != dimension {
+                    return true;
+                }
+                if fl.ttl == 0 {
+                    return false;
+                }
+                fl.ttl -= 1;
+                fl.pos = fl.pos + fl.vel;
+                fl.vel = Vec3::new(fl.vel.x * 0.96, (fl.vel.y - 0.022).max(-0.45), fl.vel.z * 0.96);
+                flare_positions.insert(fl.id, fl.pos);
+                if fl.ttl % 2 == 0 {
+                    flare_fx.push(arr(fl.pos));
+                }
+                true
+            });
+        }
+        for p in flare_fx {
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, p, [0.15, 0.15, 0.15], 0.02, 4);
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, p, [0.2, 0.2, 0.2], 0.02, 2);
+        }
 
         let shooters: HashMap<u128, Shooter> = self.shooters.lock().unwrap().clone();
         let by_eid: HashMap<u64, [f64; 3]> = shooters.values().map(|s| (s.entity_id, s.feet)).collect();
@@ -2160,6 +2244,7 @@ impl Mod {
         let mut trails: Vec<[f64; 3]> = Vec::new();
         let mut smokes: Vec<(Vec3, bool)> = Vec::new();
         let mut detonations: Vec<Detonation> = Vec::new();
+        let mut missile_warns: Vec<(u32, [f64; 3])> = Vec::new();
 
         {
             let mut ords = self.ordnances.lock().unwrap();
@@ -2199,11 +2284,49 @@ impl Mod {
                 if o.dimension != dimension {
                     return true;
                 }
-                let tpos = o
-                    .ent
-                    .locked_target
-                    .and_then(|tid| entity_centers.get(&tid).copied())
-                    .or_else(|| o.wire.then(|| wire_aims.get(&o.owner).copied()).flatten());
+                let tpos = if let Some(did) = o.decoy_id {
+                    if let Some(&fp) = flare_positions.get(&did) {
+                        if (o.ent.pos - fp).length() < 2.8 {
+                            detonations.push(Detonation {
+                                owner: o.owner,
+                                kind: o.ent.kind,
+                                at: o.ent.pos,
+                                params: o.ent.params,
+                                direct_entity: None,
+                                direct_damage: 0.0,
+                                ignore_entity: 0,
+                                payload: o.payload,
+                                penetration: o.penetration,
+                            });
+                            return false;
+                        }
+                        Some(fp)
+                    } else {
+                        // Flare söndü: füze havada imha olur.
+                        detonations.push(Detonation {
+                            owner: o.owner,
+                            kind: o.ent.kind,
+                            at: o.ent.pos,
+                            params: o.ent.params,
+                            direct_entity: None,
+                            direct_damage: 0.0,
+                            ignore_entity: 0,
+                            payload: o.payload,
+                            penetration: o.penetration,
+                        });
+                        return false;
+                    }
+                } else {
+                    if let Some(tid) = o.ent.locked_target
+                        && let Some(&tp) = entity_centers.get(&tid)
+                    {
+                        missile_warns.push((tid, arr(tp)));
+                    }
+                    o.ent
+                        .locked_target
+                        .and_then(|tid| entity_centers.get(&tid).copied())
+                        .or_else(|| o.wire.then(|| wire_aims.get(&o.owner).copied()).flatten())
+                };
                 if let Some(tp) = tpos {
                     o.last_target_pos = Some(arr(tp));
                 }
@@ -2257,6 +2380,7 @@ impl Mod {
                             direct_damage,
                             ignore_entity: 0,
                             payload: o.payload,
+                            penetration: o.penetration,
                         });
                         false
                     }
@@ -2267,6 +2391,9 @@ impl Mod {
         }
 
         let players = host.server_players();
+        for (tid, pos) in missile_warns {
+            self.warn_locked_target(host, tid, pos, "sbw:warning_missile", 10);
+        }
         if snaps.is_empty() {
             let had = self.ord_nonempty_dims.lock().unwrap().remove(dimension);
             if had {
@@ -2360,7 +2487,7 @@ impl Mod {
                     params.fuse_ticks = 1;
                     params.smoke_ticks = ROCKET_PAYLOAD_TICKS as u32;
                     params.max_life = ROCKET_PAYLOAD_TICKS as u32 + 40;
-                    self.spawn_turret_ordnance(dimension, d.owner, OrdnanceKind::SmokeGrenade, d.at + Vec3::new(0.0, 0.3, 0.0), Vec3::new(0.0, 1.0, 0.0), params, u64::MAX, false, None);
+                    self.spawn_turret_ordnance(dimension, d.owner, OrdnanceKind::SmokeGrenade, d.at + Vec3::new(0.0, 0.3, 0.0), Vec3::new(0.0, 1.0, 0.0), params, u64::MAX, false, None, vw::PenetrationClass::Weak as u8);
                 }
                 _ => {}
             }
@@ -2417,6 +2544,7 @@ struct Detonation {
     /// Alan hasarının atlayacağı varlık (kendi aracı); 0 = yok.
     ignore_entity: u32,
     payload: u8,
+    penetration: u8,
 }
 
 fn apply_detonation(
@@ -2437,6 +2565,7 @@ fn apply_detonation(
                 false,
                 HitKind::Explosion,
                 Some(p),
+                d.penetration,
             );
         }
         let r = d.params.explosion_radius;
@@ -2461,6 +2590,7 @@ fn apply_detonation(
                         false,
                         HitKind::Explosion,
                         Some(p),
+                        d.penetration,
                     );
                 }
             }
@@ -2554,7 +2684,92 @@ fn push_flash_star(
     }
 }
 
+fn machine(block: &str) -> bool {
+    matches!(block, "sbw:charging_station" | "sbw:creative_charging_station" | "sbw:biogas_generator"
+        | "sbw:superb_item_interface" | "sbw:creative_superb_item_interface" | "sbw:vehicle_deployer")
+}
+
 impl Hooks for Mod {
+    fn render(&self) -> Option<&dyn horizon_client::mod_api::RenderHooks> {
+        Some(&self.render_fx)
+    }
+
+    fn block_entity(&self, _: &mut dyn Host, e: &mut horizon_client::mod_api::BlockEntityEvent<'_>) -> Option<(String, horizon_client::mod_api::Compound)> {
+        machine(e.block).then(|| (e.block.to_owned(), Default::default()))
+    }
+
+    fn block_entity_ticks(&self, _: &dyn Host, e: &mut horizon_client::mod_api::BlockEntityTicksEvent<'_>) {
+        e.ticks |= machine(e.block);
+    }
+
+    fn block_entity_container(&self, _: &dyn Host, e: &mut horizon_client::mod_api::BlockEntityContainerEvent<'_>) -> Option<horizon_client::mod_api::ModContainer> {
+        let (slots, menu) = match e.block {
+            "sbw:charging_station" | "sbw:creative_charging_station" => (2, "sbw:charging_station"),
+            "sbw:superb_item_interface" | "sbw:creative_superb_item_interface" => (5, "minecraft:hopper"),
+            "sbw:vehicle_deployer" => (9, "minecraft:generic_3x3"),
+            _ => return None,
+        };
+        let indices: Vec<_> = (0..slots).collect();
+        Some(horizon_client::mod_api::ModContainer { slots, faces: std::array::from_fn(|_| indices.clone()),
+            inputs: indices.clone(), outputs: indices, menu: Some(menu.into()) })
+    }
+
+    fn screen(&self, _: &dyn Host, e: &mut horizon_client::mod_api::ScreenEvent<'_>) -> Option<horizon_client::mod_api::NativeScreen> {
+        matches!(e.block, "sbw:charging_station" | "sbw:creative_charging_station").then(|| horizon_client::mod_api::NativeScreen {
+            width: 176.0, height: 166.0, slots: vec![Some([53.0, 37.0]), Some([107.0, 37.0])],
+            inventory_x: 8.0, inventory_y: 84.0, ..Default::default()
+        })
+    }
+
+    fn block_entity_energy(&self, _: &dyn Host, e: &mut horizon_client::mod_api::BlockEntityEnergyEvent<'_>) -> Option<horizon_client::mod_api::ModEnergyBuffer> {
+        matches!(e.block, "sbw:charging_station" | "sbw:creative_charging_station").then_some(
+            horizon_client::mod_api::ModEnergyBuffer { capacity: 4_000_000, max_insert: 100_000, max_extract: 100_000,
+                insert_faces: [true; 6], extract_faces: [true; 6] })
+    }
+
+    fn item_energy_buffer(&self, _: &dyn Host, e: &mut horizon_client::mod_api::ItemEnergyBufferEvent<'_>) -> Option<horizon_client::mod_api::ItemEnergyBuffer> {
+        let capacity = match e.item {
+            "sbw:cell" => 24_000, "sbw:battery" => 100_000, "sbw:small_battery_pack" => 500_000,
+            "sbw:medium_battery_pack" => 5_000_000, "sbw:large_battery_pack" => 20_000_000, _ => return None,
+        };
+        Some(horizon_client::mod_api::ItemEnergyBuffer { capacity, max_insert: capacity, max_extract: capacity })
+    }
+
+    fn right_click_block(&self, host: &mut dyn Host, event: &mut horizon_client::mod_api::RightClickBlockEvent) -> Flow {
+        self.open_station(host, event)
+    }
+
+    fn menu_clicked(&self, host: &mut dyn Host, event: &mut horizon_client::mod_api::MenuClickedEvent) {
+        self.station_click(host, event);
+    }
+
+    fn menu_closed(&self, _host: &mut dyn Host, event: &mut horizon_client::mod_api::MenuClosedEvent) {
+        let mut sessions = self.stations.lock().unwrap();
+        if sessions.get(&event.uuid).is_some_and(|s| s.window == event.window) {
+            sessions.remove(&event.uuid);
+        }
+    }
+
+    fn state_for_placement(
+        &self,
+        level: &dyn horizon_client::mod_api::LevelHost,
+        event: &mut horizon_client::mod_api::StateForPlacementEvent<'_>,
+    ) -> Option<Option<horizon_client::mod_api::BlockStateId>> {
+        let item = event.context.item.strip_prefix("sbw:")?;
+        if !matches!(item, "aircraft_catapult" | "barbed_wire" | "blueprint_research_table"
+            | "catapult_controller" | "charging_station" | "container" | "creative_charging_station"
+            | "jump_pad" | "lucky_container" | "small_container" | "vehicle_assembling_table") {
+            return None;
+        }
+        let quadrant = ((event.context.yaw / 90.0 + 0.5).floor() as i32).rem_euclid(4) as usize;
+        let facing = ["north", "east", "south", "west"][quadrant];
+        let mut state = level.state_with_property(event.state, "facing", facing)?;
+        if event.fluid.kind().name() == "minecraft:water" {
+            state = level.state_with_property(state, "waterlogged", "true").unwrap_or(state);
+        }
+        Some(Some(state))
+    }
+
     fn component_types(&self, event: &mut ComponentTypesEvent) {
         event.types.push(COMPONENT.to_string());
         event.types.push(COMPONENT_BOX.to_string());
@@ -2656,6 +2871,7 @@ impl Hooks for Mod {
 
     fn player_tick(&self, host: &mut dyn Host, _event: &mut PlayerTickEvent) {
         if !host.window() {
+            self.station_tick(host);
             self.step_turret(host);
             self.send_vfeed(host);
         }
@@ -2672,6 +2888,7 @@ impl Hooks for Mod {
     }
 
     fn player_logged_out(&self, _host: &mut dyn Host, event: &mut PlayerLoggedOutEvent) {
+        self.stations.lock().unwrap().remove(&event.player);
         wb::forget_player(event.player);
         self.turret.lock().unwrap().remove(&event.player);
         self.manual_lock.lock().unwrap().remove(&event.player);
@@ -2705,6 +2922,7 @@ impl Hooks for Mod {
         {
             let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
             self.vision_mode.store(next, Ordering::Relaxed);
+            self.render_fx.set_vision_mode(next);
             return;
         }
         if key == "key.keyboard.x" {
@@ -3256,6 +3474,7 @@ impl Hooks for Mod {
             c if c == CH_VISION => {
                 if let [mode @ 0..=2] = *event.data {
                     self.vision_mode.store(mode, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(mode);
                 }
             }
             c if c == vnet::CH_VSTATE => {
@@ -3287,7 +3506,7 @@ impl Hooks for Mod {
                     look: m.look, health: m.health, max_health: m.max_health, broken: m.broken,
                     vehicle_pos: m.vehicle_pos, is_aircraft: m.is_aircraft, altitude: m.altitude,
                     fuel_ratio: m.fuel_ratio, is_drone: m.is_drone, hover_locked: m.hover_locked,
-                    camera_drone: m.camera_drone,
+                    camera_drone: m.camera_drone, vehicle_creative_box: false, vehicle_ammo_count: 0,
                 });
                 let mut cv = self.client_vehicle.lock().unwrap();
                 cv.hud_name = m.hud_name;
@@ -3366,6 +3585,9 @@ impl Hooks for Mod {
                     age: 0.0,
                     ttl: TRACER_TTL_SECS,
                 });
+                if !special {
+                    self.render_fx.spawn_spark(msg.to, 4);
+                }
                 if first && !is_self && !special {
                     if v.flashes.len() >= MAX_CLIENT_FLASHES {
                         v.flashes.remove(0);
@@ -3403,6 +3625,12 @@ impl Hooks for Mod {
             }
             c if c == CH_BLAST => {
                 let Some(bl) = BlastMsg::decode(event.data) else { return };
+                match bl.kind {
+                    3 => self.render_fx.spawn_smoke(bl.pos, 26),
+                    2 => self.render_fx.spawn_blast(bl.pos, 10.0),
+                    1 => self.render_fx.spawn_blast(bl.pos, 5.5),
+                    _ => self.render_fx.spawn_blast(bl.pos, 2.5),
+                }
                 let dist = (0..3).map(|i| (bl.pos[i] - at[i]).powi(2)).sum::<f64>().sqrt();
                 let delay = ((dist / 17.0) as i32).clamp(0, 1200);
                 let (snd, vol) = match bl.kind {
@@ -3863,6 +4091,7 @@ impl Hooks for Mod {
             }
         } else if self.vision_mode.load(Ordering::Relaxed) != 0 {
             self.vision_mode.store(0, Ordering::Relaxed);
+            self.render_fx.set_vision_mode(0);
         }
         let Some(g) = self.held_gun(host) else {
             return;

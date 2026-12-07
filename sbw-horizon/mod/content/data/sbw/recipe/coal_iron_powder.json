@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#sbw:common/dusts/iron",
+    "#sbw:common/dusts/coal_coke"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:coal_iron_powder"
+  }
+}

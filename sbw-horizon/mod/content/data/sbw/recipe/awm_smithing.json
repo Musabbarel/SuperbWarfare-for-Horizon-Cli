@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "minecraft:spyglass",
+  "base": "sbw:epic_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:awm"
+  },
+  "template": "sbw:awm_blueprint"
+}

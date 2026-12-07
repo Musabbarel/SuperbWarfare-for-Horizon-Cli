@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/nuggets/iron",
+    "b": "minecraft:smooth_stone"
+  },
+  "pattern": [
+    " a ",
+    "bbb",
+    "bbb"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:dragon_teeth"
+  }
+}

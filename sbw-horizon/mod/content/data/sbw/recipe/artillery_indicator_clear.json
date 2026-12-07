@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:artillery_indicator"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:artillery_indicator"
+  }
+}

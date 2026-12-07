@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:iron_barrel",
+    "b": "minecraft:flint_and_steel",
+    "c": "#minecraft:planks",
+    "d": "#sbw:common/dusts/redstone"
+  },
+  "pattern": [
+    "aab",
+    "ccc",
+    " dc"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:homemade_shotgun"
+  }
+}

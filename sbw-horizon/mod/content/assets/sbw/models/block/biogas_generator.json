@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "sbw:block/biogas_generator_bottom",
+    "particle": "sbw:block/biogas_generator_side",
+    "side": "sbw:block/biogas_generator_side",
+    "top": "sbw:block/biogas_generator_top"
+  }
+}

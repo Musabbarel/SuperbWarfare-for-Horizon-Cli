@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:gunpowder",
+    "b": "sbw:large_shell_ap",
+    "c": "minecraft:calibrated_sculk_sensor",
+    "d": "#sbw:common/ingots/iron",
+    "e": "minecraft:iron_bars"
+  },
+  "pattern": [
+    " b ",
+    "dad",
+    "ece"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:ptkm_1r"
+  }
+}

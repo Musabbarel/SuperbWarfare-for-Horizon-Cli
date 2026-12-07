@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:comparator",
+    "c": "#sbw:common/ingots/copper",
+    "d": "#sbw:common/ingots/iron"
+  },
+  "pattern": [
+    "ddd",
+    "cac",
+    "ddd"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:catapult_controller"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "minecraft:iron_bars"
+  },
+  "pattern": [
+    " a ",
+    "bbb"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:mortar_bipod"
+  }
+}

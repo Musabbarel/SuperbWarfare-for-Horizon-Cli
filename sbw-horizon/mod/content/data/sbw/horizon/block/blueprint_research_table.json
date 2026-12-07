@@ -1,0 +1,34 @@
+{
+  "template": "minecraft:crafting_table",
+  "item": true,
+  "properties": {
+    "hardness": 2.5,
+    "occludes": false
+  },
+  "state_properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    },
+    "part": {
+      "type": "enum",
+      "values": [
+        "foot",
+        "head"
+      ]
+    }
+  },
+  "default_state": {
+    "enabled": "false",
+    "facing": "north",
+    "part": "foot"
+  }
+}

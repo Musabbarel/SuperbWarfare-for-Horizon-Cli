@@ -1,18 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " E ",
-    "ITI",
-    " G "
-  ],
+  "category": "equipment",
   "key": {
-    "E": "minecraft:blaze_rod",
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:fusee",
+    "b": "minecraft:iron_ingot",
+    "c": "sbw:high_energy_explosives",
+    "d": "sbw:grain"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:rpg_rocket_tbg",
-    "count": 2
+    "count": 2,
+    "id": "sbw:rpg_rocket_tbg"
   }
 }

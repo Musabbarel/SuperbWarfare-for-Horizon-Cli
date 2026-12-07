@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "sbw:high_energy_explosives",
+    "b": "#sbw:common/plates/steel",
+    "c": "minecraft:gunpowder",
+    "e": "sbw:fusee"
+  },
+  "pattern": [
+    " e ",
+    "bab",
+    " c "
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:he_head"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/dusts/redstone",
+    "b": "#sbw:common/gems/lapis",
+    "c": "#sbw:common/plates/copper"
+  },
+  "pattern": [
+    "ab",
+    "c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:iff"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:common/ingots/steel",
+  "base": "sbw:rare_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:m_4"
+  },
+  "template": "sbw:m_4_blueprint"
+}

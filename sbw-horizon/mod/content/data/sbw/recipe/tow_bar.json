@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:tripwire_hook",
+    "b": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "a"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:tow_bar"
+  }
+}

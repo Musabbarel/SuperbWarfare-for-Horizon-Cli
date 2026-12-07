@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:hopper",
+  "item": true,
+  "properties": {
+    "hardness": 3.0
+  }
+}

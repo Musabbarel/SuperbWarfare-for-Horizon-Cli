@@ -36,7 +36,7 @@ pub use horizon_client::game::sbw_world::add_camera_kick;
 pub use horizon_client::game::sbw_world::{
     EffectZone, VehicleFeed, VehicleInput, VehicleView, add_effect_zone, effect_zones, block_pierce, broken_positions,
     client_input, feed, feed_for, feed_vehicle, feeds, forget_player, input, is_broken, last_vehicle, linked_drone,
-    mark_turret_shot, player_name, queue_heal_player, queue_repair, request_drone_toggle, set_client_feed, set_input,
+    mark_turret_shot, player_name, queue_heal_player, queue_repair, queue_vehicle_consume, request_drone_toggle, set_client_feed, set_input,
     take_smoke, take_vstates, MOD_KEYS, queue_light, queue_camera_drone, take_wreck_blasts, client_view, apply_client_vstates, VehicleState, with_client_input,
 };
 
@@ -84,6 +84,7 @@ pub fn queue_damage(
     headshot: bool,
     kind: HitKind,
     from: Option<[f64; 3]>,
+    penetration: u8,
 ) -> bool {
     raw::queue_damage(DamageRequest {
         dimension: dimension.to_owned(),
@@ -93,6 +94,7 @@ pub fn queue_damage(
         headshot,
         kind,
         from,
+        penetration,
     })
 }
 

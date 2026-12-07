@@ -1,19 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " P ",
-    "ITI",
-    "RGR"
-  ],
+  "category": "equipment",
   "key": {
-    "P": "minecraft:glass_pane",
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "R": "minecraft:redstone",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:seeker",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:high_energy_explosives",
+    "d": "sbw:missile_engine",
+    "e": "minecraft:iron_bars"
   },
+  "pattern": [
+    "eae",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:medium_anti_air_missile",
-    "count": 1
+    "count": 1,
+    "id": "sbw:medium_anti_air_missile"
   }
 }

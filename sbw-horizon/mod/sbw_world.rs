@@ -117,6 +117,8 @@ pub struct DamageRequest {
     pub kind: HitKind,
     /// Geri tepme yonu icin kaynak konumu. None + attacker varsa saldiranin goz konumu kullanilir.
     pub from: Option<[f64; 3]>,
+    /// Muhimmat delis sinifi (`PenetrationClass as u8`). Arac zirh seviyesiyle karsilastirilir.
+    pub penetration: u8,
 }
 
 /// Uygulanan istegin sonucu.
@@ -494,6 +496,11 @@ impl Game<'_> {
             }
         }
 
+        // 2d) Araç envanterinden mühimmat tüketimi (vehicle_fire.rs -> sbw_car_inventory).
+        for (vid, item, count) in take_vehicle_consumes() {
+            super::sbw_car_inventory::take_item(self, vid, &item, count);
+        }
+
         // 3) Topla (hasardan SONRA: olen hedef listeye girmez).
         let entities = if queries.is_empty() { Vec::new() } else { self.sbw_collect(&queries, dimension) };
         let broken_pos: Vec<[f64; 3]> = self.mobs.iter()
@@ -699,6 +706,13 @@ impl Game<'_> {
         let mut amount = r.amount;
         if let Some(m) = self.mobs.iter().find(|m| m.id == id && !m.removed && m.alive()) {
             if let Some(def) = crate::mobs::sbw_vehicle_defs::vehicle(&m.kind.id) {
+                let armor_tier = crate::mobs::sbw_vehicle_defs::vehicle_armor_tier(&m.kind.id);
+                let pen_class = crate::mobs::sbw_vehicle_weapon::PenetrationClass::from_u8(r.penetration);
+                let pen_mult = crate::mobs::sbw_vehicle_weapon::evaluate_penetration(armor_tier, pen_class);
+                if pen_mult <= 0.0 {
+                    return (false, false);
+                }
+                amount *= pen_mult;
                 if let Some(hit_pt) = damage.from {
                     let hit = crate::mobs::sbw_vehicle_weapon::evaluate_armor_hit(
                         [m.position.x, m.position.y, m.position.z],
@@ -709,6 +723,8 @@ impl Game<'_> {
                         hit_pt,
                     );
                     amount = (amount * hit.multiplier).max(1.0);
+                } else {
+                    amount = amount.max(1.0);
                 }
             }
         }
@@ -932,6 +948,10 @@ pub struct VehicleFeed {
     pub hover_locked: bool,
     /// Silahsız kamera dronu (sağ tık / Shift: araca dön).
     pub camera_drone: bool,
+    /// Araç envanterinde creative ammo box var (yalnız sunucu).
+    pub vehicle_creative_box: bool,
+    /// Seçili silahın mermisinden araç envanterindeki adet (yalnız sunucu).
+    pub vehicle_ammo_count: u16,
 }
 
 const EMPTY_FEED: VehicleFeed = VehicleFeed {
@@ -940,6 +960,7 @@ const EMPTY_FEED: VehicleFeed = VehicleFeed {
     muzzle: [0.0; 3], dir: [0.0; 3], eye: [0.0; 3], look: [0.0; 3],
     health: 0.0, max_health: 0.0, broken: false, vehicle_pos: [0.0; 3],
     is_aircraft: false, altitude: 0.0, fuel_ratio: 1.0, is_drone: false, hover_locked: false, camera_drone: false,
+    vehicle_creative_box: false, vehicle_ammo_count: 0,
 };
 
 type Map<K, V> = Mutex<Option<std::collections::HashMap<K, V>>>;
@@ -1154,7 +1175,7 @@ impl Game<'_> {
 
 pub fn queue_light(dimension: &str, pos: [i32; 3], on: bool) {
     let mut g = LIGHT_REQUESTS.lock().unwrap();
-    if g.len() < 256 {
+    if g.len() < 1024 {
         g.push((dimension.to_owned(), pos, on));
     }
 }
@@ -1461,6 +1482,21 @@ pub struct RepairRequest {
 
 static REPAIR_REQUESTS: Mutex<Vec<RepairRequest>> = Mutex::new(Vec::new());
 static HEAL_REQUESTS: Mutex<Vec<(u128, f32)>> = Mutex::new(Vec::new());
+static VEHICLE_CONSUME: Mutex<Vec<(u32, String, u32)>> = Mutex::new(Vec::new());
+
+pub fn queue_vehicle_consume(vehicle_id: u32, item: &str, count: u32) {
+    if count == 0 || item.is_empty() {
+        return;
+    }
+    let mut g = VEHICLE_CONSUME.lock().unwrap();
+    if g.len() < 128 {
+        g.push((vehicle_id, item.to_owned(), count));
+    }
+}
+
+fn take_vehicle_consumes() -> Vec<(u32, String, u32)> {
+    std::mem::take(&mut *VEHICLE_CONSUME.lock().unwrap())
+}
 
 pub fn queue_repair(dimension: &str, center: [f64; 3], radius: f64, amount: f32, crowbar: bool) {
     let mut g = REPAIR_REQUESTS.lock().unwrap();

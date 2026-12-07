@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:stone_pressure_plate",
+    "b": "minecraft:lime_concrete",
+    "c": "minecraft:piston"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    "bcb"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:jump_pad"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:high_energy_explosives",
+    "b": "minecraft:clock"
+  },
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:c4_bomb"
+  }
+}

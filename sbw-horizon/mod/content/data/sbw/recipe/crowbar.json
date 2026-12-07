@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:common/ingots/iron"
+  },
+  "pattern": [
+    "  a",
+    " b ",
+    "b  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:crowbar"
+  }
+}

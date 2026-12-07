@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:lightning_rod",
+    "b": "minecraft:lever",
+    "c": "#sbw:common/plates/plastic",
+    "d": "minecraft:amethyst_shard",
+    "e": "#sbw:common/glass_panes"
+  },
+  "pattern": [
+    "a a",
+    "beb",
+    "dcd"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:monitor"
+  }
+}

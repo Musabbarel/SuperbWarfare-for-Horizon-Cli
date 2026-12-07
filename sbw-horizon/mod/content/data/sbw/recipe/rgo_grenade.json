@@ -1,17 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " R ",
-    "IGI",
-    " I "
-  ],
+  "category": "equipment",
   "key": {
-    "R": "minecraft:redstone",
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder"
+    "a": "#sbw:common/ingots/iron",
+    "b": "sbw:high_energy_explosives",
+    "c": "minecraft:tripwire_hook",
+    "d": "minecraft:stone_button"
   },
+  "pattern": [
+    "abc",
+    "aba",
+    " da"
+  ],
   "result": {
-    "id": "sbw:rgo_grenade",
-    "count": 2
+    "count": 4,
+    "id": "sbw:rgo_grenade"
   }
 }

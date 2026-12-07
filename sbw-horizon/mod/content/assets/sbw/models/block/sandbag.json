@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "sbw:block/sandbagdi",
+    "up": "sbw:block/sand",
+    "north": "sbw:block/sandbag",
+    "east": "sbw:block/sandbag",
+    "south": "sbw:block/sandbag",
+    "west": "sbw:block/sandbag",
+    "particle": "sbw:block/sandbagdi"
+  },
+  "render_type": "solid"
+}

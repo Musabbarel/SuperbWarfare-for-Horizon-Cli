@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "#sbw:common/gems/amethyst",
+    "B": "sbw:cemented_carbide_action",
+    "C": "#sbw:common/gems/diamond"
+  },
+  "pattern": [
+    " C ",
+    "ABA",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:crystal_action"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "sbw:block/vehicle_deployer_bottom",
+    "east": "sbw:block/aircraft_catapult_side2",
+    "north": "sbw:block/aircraft_catapult_side",
+    "particle": "sbw:block/aircraft_catapult_top",
+    "south": "sbw:block/aircraft_catapult_side",
+    "up": "sbw:block/aircraft_catapult_top",
+    "west": "sbw:block/aircraft_catapult_side2"
+  }
+}

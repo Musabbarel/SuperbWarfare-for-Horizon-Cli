@@ -739,6 +739,130 @@ pub fn evaluate_armor_hit(
     ArmorHitResult { zone: ArmorZone::SideHull, multiplier: 1.05, track_damage: false, engine_damage: false, turret_damage: false }
 }
 
+/// Arac zirh seviyesi: Dusuk (tasiyici/hafif), Orta (hava savunma/ZMA/ucak/heli), Yuksek (tank).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum ArmorTier {
+    #[default]
+    Low = 0,
+    Medium = 1,
+    High = 2,
+}
+
+/// Muhimmat delis ve yuksek zirh hasar sinifi.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum PenetrationClass {
+    /// Zayif: yalniz Dusuk zirhi deler.
+    #[default]
+    Weak = 0,
+    /// Orta: Dusuk ve Orta zirhi deler; Yuksek zirhi delmez.
+    Medium = 1,
+    /// Guclu (GAU-8 30mm): Yuksek zirhta az hasar (0.25x).
+    StrongGau8 = 2,
+    /// Guclu (AP fuze / roket): Yuksek zirhta az hasar (0.30x).
+    StrongApMissile = 3,
+    /// Guclu (AP top mermisi / 20mm AT): Yuksek zirhta az-orta hasar (0.35x).
+    StrongApShell = 4,
+    /// Guclu (Agir bomba / super silah / C4): Yuksek zirhta orta-alti hasar (0.45x).
+    StrongHeavyBomb = 5,
+    /// Guclu (APFSDS): Yuksek zirhta orta hasar (0.60x).
+    StrongApfsds = 6,
+}
+
+impl PenetrationClass {
+    pub fn from_u8(v: u8) -> Self {
+        match v {
+            1 => Self::Medium,
+            2 => Self::StrongGau8,
+            3 => Self::StrongApMissile,
+            4 => Self::StrongApShell,
+            5 => Self::StrongHeavyBomb,
+            6 => Self::StrongApfsds,
+            _ => Self::Weak,
+        }
+    }
+}
+
+/// Zirh seviyesine gore delis hasar carpanini dondurur; `0.0` = delmedi (sekme).
+pub fn evaluate_penetration(armor: ArmorTier, pen: PenetrationClass) -> f32 {
+    match armor {
+        ArmorTier::Low => 1.0,
+        ArmorTier::Medium => match pen {
+            PenetrationClass::Weak => 0.0,
+            _ => 1.0,
+        },
+        ArmorTier::High => match pen {
+            PenetrationClass::Weak | PenetrationClass::Medium => 0.0,
+            PenetrationClass::StrongGau8 => 0.25,
+            PenetrationClass::StrongApMissile => 0.30,
+            PenetrationClass::StrongApShell => 0.35,
+            PenetrationClass::StrongHeavyBomb => 0.45,
+            PenetrationClass::StrongApfsds => 0.60,
+        },
+    }
+}
+
+/// Arac silahi + mermi turu icin delis sinifi.
+pub fn vehicle_weapon_penetration(weapon_id: u8, shell: ShellKind, ammo_item: &str) -> PenetrationClass {
+    if shell == ShellKind::Grape {
+        return PenetrationClass::Weak;
+    }
+    match weapon_id {
+        W_COAX_MG | W_PORT_MG | W_AH6_MINIGUN | W_SMOKE | W_FLARE => PenetrationClass::Weak,
+        W_HMG | W_COMMANDER_MG | W_AUTOCANNON_20MM | W_AUTOCANNON_25MM | W_AUTOCANNON_30MM
+        | W_AUTOCANNON_25MM_AA | W_LOCK_FIM92 | W_SWARM_DRONE => PenetrationClass::Medium,
+        W_MORTAR_SHELL => {
+            if ammo_item.contains("smoke") { PenetrationClass::Weak } else { PenetrationClass::Medium }
+        }
+        W_GAU8_30MM => PenetrationClass::StrongGau8,
+        W_TOW | W_LOCK_AGM65 => PenetrationClass::StrongApMissile,
+        W_ROCKET | W_MLRS => {
+            if ammo_item.contains("smoke") || ammo_item.contains("flash") {
+                PenetrationClass::Weak
+            } else if ammo_item.contains("incendiary") || ammo_item.contains("poison") {
+                PenetrationClass::Medium
+            } else {
+                PenetrationClass::StrongApMissile
+            }
+        }
+        W_BOFORS_40MM | W_M102_105MM | W_CANNON_T90 | W_CANNON_M1A2 | W_CANNON_ZTZ99A
+        | W_CANNON_YX100 | W_HOWITZER_155MM => match shell {
+            ShellKind::Apfsds => PenetrationClass::StrongApfsds,
+            ShellKind::Ap => PenetrationClass::StrongApShell,
+            ShellKind::He => PenetrationClass::Medium,
+            _ => PenetrationClass::Weak,
+        },
+        W_BOMB_MK82 | W_BOMB_MK84 | W_ANNIHILATOR_CANNON | W_PRISM_LASER | W_WAVEFORCE_BEAM => {
+            PenetrationClass::StrongHeavyBomb
+        }
+        _ => PenetrationClass::Weak,
+    }
+}
+
+/// Piyade silahi kimligi (`sbw:awm` veya `awm`) icin delis sinifi.
+pub fn infantry_gun_penetration(gun_id: &str) -> PenetrationClass {
+    let id = gun_id.rsplit(':').next().unwrap_or(gun_id);
+    match id {
+        "ntw_20" => PenetrationClass::StrongApShell,
+        "rpg" | "javelin" => PenetrationClass::StrongApMissile,
+        "awm" | "m_98b" | "k_98" | "mosin_nagant" | "svd" | "hunting_rifle" | "sentinel"
+        | "m_2_hb" | "m_79" | "igla_9k38" | "secondary_cataclysm" | "super_star_shooter" => {
+            PenetrationClass::Medium
+        }
+        _ => PenetrationClass::Weak,
+    }
+}
+
+/// Firlatici / bomba (`OrdnanceKind as u8`) icin delis sinifi.
+pub fn ordnance_penetration(ord_kind_u8: u8) -> PenetrationClass {
+    match ord_kind_u8 {
+        0 | 1 | 4 => PenetrationClass::StrongApMissile, // RocketTbg, RocketStandard, JavelinMissile
+        2 | 3 | 5 => PenetrationClass::Medium,          // Grenade40mm, IglaMissile, SuperStar
+        _ => PenetrationClass::Weak,                    // HandGrenade, RgoGrenade, SmokeGrenade
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -856,5 +980,31 @@ mod tests {
         let track = evaluate_armor_hit([0.0, 0.0, 0.0], 0.0, 2.0, 4.0, 2.5, [1.8, 0.4, 0.0]);
         assert_eq!(track.zone, ArmorZone::TrackOrWheel);
         assert!(track.track_damage);
+    }
+
+    #[test]
+    fn armor_tier_penetration_rules() {
+        // Zayif yalniz Low deler.
+        assert_eq!(evaluate_penetration(ArmorTier::Low, PenetrationClass::Weak), 1.0);
+        assert_eq!(evaluate_penetration(ArmorTier::Medium, PenetrationClass::Weak), 0.0);
+        assert_eq!(evaluate_penetration(ArmorTier::High, PenetrationClass::Weak), 0.0);
+        // Orta Low ve Medium deler, High delmez.
+        assert_eq!(evaluate_penetration(ArmorTier::Low, PenetrationClass::Medium), 1.0);
+        assert_eq!(evaluate_penetration(ArmorTier::Medium, PenetrationClass::Medium), 1.0);
+        assert_eq!(evaluate_penetration(ArmorTier::High, PenetrationClass::Medium), 0.0);
+        // Guclu: AP fuze az, APFSDS orta hasar.
+        let ap_m = evaluate_penetration(ArmorTier::High, PenetrationClass::StrongApMissile);
+        let apfsds = evaluate_penetration(ArmorTier::High, PenetrationClass::StrongApfsds);
+        let gau8 = evaluate_penetration(ArmorTier::High, PenetrationClass::StrongGau8);
+        assert!(gau8 > 0.0 && gau8 < ap_m && ap_m < apfsds && apfsds < 1.0);
+        // Silah eslestirme kontrolleri.
+        assert_eq!(infantry_gun_penetration("sbw:ak_47"), PenetrationClass::Weak);
+        assert_eq!(infantry_gun_penetration("sbw:awm"), PenetrationClass::Medium);
+        assert_eq!(infantry_gun_penetration("sbw:javelin"), PenetrationClass::StrongApMissile);
+        assert_eq!(infantry_gun_penetration("sbw:ntw_20"), PenetrationClass::StrongApShell);
+        assert_eq!(vehicle_weapon_penetration(W_GAU8_30MM, ShellKind::Ap, ""), PenetrationClass::StrongGau8);
+        assert_eq!(vehicle_weapon_penetration(W_CANNON_T90, ShellKind::Apfsds, ""), PenetrationClass::StrongApfsds);
+        assert_eq!(vehicle_weapon_penetration(W_CANNON_T90, ShellKind::He, ""), PenetrationClass::Medium);
+        assert_eq!(vehicle_weapon_penetration(W_CANNON_T90, ShellKind::Grape, ""), PenetrationClass::Weak);
     }
 }

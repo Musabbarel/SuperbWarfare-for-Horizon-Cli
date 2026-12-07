@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:netherite_barrel",
+    "sbw:netherite_action",
+    "sbw:netherite_spring",
+    "sbw:netherite_trigger"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:legendary_material_pack"
+  }
+}

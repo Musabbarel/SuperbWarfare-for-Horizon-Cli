@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "sbw:block/vehicle_deployer_bottom",
+    "particle": "sbw:block/vehicle_deployer_bottom",
+    "side": "sbw:block/vehicle_deployer_side",
+    "top": "sbw:block/vehicle_deployer_top"
+  }
+}

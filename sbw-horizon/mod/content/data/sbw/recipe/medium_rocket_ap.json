@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:ap_head",
+    "b": "sbw:small_rocket"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "b"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:medium_rocket_ap"
+  }
+}

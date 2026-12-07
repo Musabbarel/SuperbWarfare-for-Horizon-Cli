@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.7,
+  "ingredient": [
+    "sbw:silver_ore",
+    "sbw:deepslate_silver_ore"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:silver_ingot"
+  }
+}

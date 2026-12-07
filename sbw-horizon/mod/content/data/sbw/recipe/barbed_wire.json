@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#minecraft:planks",
+    "b": "minecraft:iron_bars"
+  },
+  "pattern": [
+    "aba"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:barbed_wire"
+  }
+}

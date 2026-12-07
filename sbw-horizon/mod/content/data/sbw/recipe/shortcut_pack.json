@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:epic_material_pack",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:shortcut_pack"
+  }
+}

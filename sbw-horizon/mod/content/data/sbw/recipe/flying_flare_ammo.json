@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:blaze_powder",
+    "minecraft:gunpowder",
+    "#sbw:common/dusts/iron"
+  ],
+  "result": {
+    "count": 16,
+    "id": "sbw:flying_flare_ammo"
+  }
+}

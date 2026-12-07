@@ -1,18 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "RGR",
-    " C "
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone",
-    "G": "minecraft:gunpowder",
-    "C": "minecraft:copper_ingot"
+    "a": "#sbw:common/ingots/lead",
+    "b": "#sbw:common/plates/copper",
+    "c": "minecraft:gunpowder",
+    "d": "sbw:primer"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:shotgun_ammo",
-    "count": 12
+    "count": 24,
+    "id": "sbw:shotgun_ammo"
   }
 }

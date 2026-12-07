@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "sbw:battery",
+  "base": "sbw:virtual_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:ql_1031"
+  },
+  "template": "sbw:ql_1031_blueprint"
+}

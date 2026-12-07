@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "#sbw:common/dyes/green",
+    "c": "sbw:cemented_carbide_ingot"
+  },
+  "pattern": [
+    "aca",
+    "aba"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:ru_helmet_6b47"
+  }
+}

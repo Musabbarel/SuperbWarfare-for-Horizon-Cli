@@ -36,14 +36,73 @@ fn is_car(game: &Game<'_>, id: u32) -> bool {
     game.mobs.iter().any(|m| m.id == id && vehicle(&m.kind.id).is_some())
 }
 
-/// Kural 7: sürücünün envanterinde creative ammo box varsa yakıt sınırsız.
-fn unlimited(game: &Game<'_>) -> bool {
-    game.inventory
+/// Kural 4: yaratıcı modda, sürücünün envanterinde veya araç envanterinde creative ammo box varsa kaynak sınırsız.
+pub(super) fn has_creative_box(game: &Game<'_>, id: u32) -> bool {
+    read_items(game, id)
         .iter()
-        .take(36)
-        .chain(std::iter::once(&game.offhand))
         .flatten()
         .any(|s| &*s.item == CREATIVE_BOX)
+}
+
+fn unlimited(game: &Game<'_>, id: u32) -> bool {
+    game.creative
+        || game
+            .inventory
+            .iter()
+            .take(36)
+            .chain(std::iter::once(&game.offhand))
+            .flatten()
+            .any(|s| &*s.item == CREATIVE_BOX)
+        || has_creative_box(game, id)
+}
+
+/// Araç envanterinde `item` eşyasından kaç adet var (creative ammo box varsa u16::MAX).
+pub(super) fn count_item(game: &Game<'_>, id: u32, item: &str) -> u16 {
+    if item.is_empty() {
+        return 0;
+    }
+    if has_creative_box(game, id) {
+        return u16::MAX;
+    }
+    let total: u32 = read_items(game, id)
+        .iter()
+        .flatten()
+        .filter(|s| &*s.item == item)
+        .map(|s| s.count as u32)
+        .sum();
+    total.min(u16::MAX as u32) as u16
+}
+
+/// Araç envanterinden en fazla `want` adet `item` eşyası çeker; çekilen miktarı döner.
+pub(super) fn take_item(game: &mut Game<'_>, id: u32, item: &str, want: u32) -> u32 {
+    if want == 0 || item.is_empty() || !is_car(game, id) {
+        return 0;
+    }
+    if has_creative_box(game, id) {
+        return want;
+    }
+    let mut items = read_items(game, id);
+    let mut taken = 0u32;
+    for slot in &mut items {
+        if taken >= want {
+            break;
+        }
+        if let Some(stack) = slot
+            && &*stack.item == item
+            && stack.count > 0
+        {
+            let take = (want - taken).min(stack.count);
+            stack.count = stack.count.saturating_sub(take);
+            taken += take;
+            if stack.count == 0 {
+                *slot = None;
+            }
+        }
+    }
+    if taken > 0 {
+        write_items(game, id, &items);
+    }
+    taken
 }
 
 fn state<'a>(game: &'a Game<'_>, id: u32) -> Option<&'a Tag> {
@@ -72,7 +131,7 @@ fn fuel(game: &Game<'_>, id: u32) -> f32 {
 }
 
 pub fn fuel_ratio(game: &Game<'_>, id: u32) -> f32 {
-    if unlimited(game) {
+    if unlimited(game, id) {
         1.0
     } else {
         (fuel(game, id) / CAN_FUEL).clamp(0.0, 1.0)
@@ -84,14 +143,14 @@ fn set_fuel(game: &mut Game<'_>, id: u32, value: f32) {
 }
 
 /// Açık menü varsa kaynak o (menü kapanınca raw'ın üstüne yazar), yoksa raw.
-fn read_items(game: &Game<'_>, id: u32) -> Vec<Option<ItemStack>> {
+pub(super) fn read_items(game: &Game<'_>, id: u32) -> Vec<Option<ItemStack>> {
     if let Some(BlockEntity::Chest(items)) = game.world.block_entities.get(&menu_key(id)) {
         return items.clone();
     }
     decode_items(state(game, id).and_then(|s| s.get("Items")), SLOTS)
 }
 
-fn write_items(game: &mut Game<'_>, id: u32, items: &[Option<ItemStack>]) {
+pub(super) fn write_items(game: &mut Game<'_>, id: u32, items: &[Option<ItemStack>]) {
     state_mut(game, id).insert("Items".into(), encode_items(items));
     if let Some(BlockEntity::Chest(open)) = game.world.block_entities.get_mut(&menu_key(id)) {
         *open = items.to_vec();
@@ -104,14 +163,8 @@ fn is_full_can(slot: &Option<ItemStack>) -> bool {
 }
 
 /// Araç ileri/geri gidebilir mi? Depoda yakıt ya da envanterde dolu bidon varsa evet.
-const SUSPENDED: bool = false;
-
 pub fn has_fuel(game: &Game<'_>, car: &Mob) -> bool {
-    // Yakıt sistemi askıda (kullanıcı, 2026-12-07): araç hep gider. Kayıt 26 'sonra yapılacaklar'.
-    if SUSPENDED {
-        return true;
-    }
-    unlimited(game)
+    unlimited(game, car.id)
         || fuel(game, car.id) > 0.0
         || read_items(game, car.id).iter().any(is_full_can)
 }
@@ -119,17 +172,14 @@ pub fn has_fuel(game: &Game<'_>, car: &Mob) -> bool {
 /// Araç `speed` (blok/tick) hızla hareket etti; yakıt düşülür (orijinal: energyCost = rate*|power|,
 /// burada güç = hız / azami ileri hız). Depo bitince envanterdeki dolu bidon çekilir.
 pub fn consume_fuel(game: &mut Game<'_>, index: usize, speed: f32) {
-    if SUSPENDED {
-        return;
-    }
     let car = &game.mobs[index];
     let Some(def) = vehicle(&car.kind.id) else {
         return;
     };
-    if unlimited(game) {
+    let id = car.id;
+    if unlimited(game, id) {
         return;
     }
-    let id = car.id;
     let left = fuel(game, id) - speed / def.drive.max_forward_speed;
     if left > 0.0 {
         set_fuel(game, id, left);

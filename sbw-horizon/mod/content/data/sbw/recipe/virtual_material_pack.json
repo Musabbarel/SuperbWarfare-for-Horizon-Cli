@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:crystal_barrel",
+    "sbw:crystal_action",
+    "sbw:crystal_spring",
+    "sbw:crystal_trigger"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:virtual_material_pack"
+  }
+}

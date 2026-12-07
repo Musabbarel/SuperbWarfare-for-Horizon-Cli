@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:hopper",
+    "b": "minecraft:dropper",
+    "c": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "cac",
+    "aba",
+    "cac"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:superb_item_interface"
+  }
+}

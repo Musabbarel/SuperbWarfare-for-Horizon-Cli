@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/plates/copper",
+    "b": "sbw:seeker",
+    "c": "sbw:high_energy_explosives",
+    "d": "minecraft:tnt",
+    "e": "sbw:missile_engine"
+  },
+  "pattern": [
+    " b ",
+    "ada",
+    "cec"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:large_anti_ground_missile"
+  }
+}

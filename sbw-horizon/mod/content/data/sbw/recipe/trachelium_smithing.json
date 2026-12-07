@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:ingots/cemented_carbide",
+  "base": "sbw:virtual_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:trachelium"
+  },
+  "template": "sbw:trachelium_blueprint"
+}

@@ -1,17 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "ITI",
-    "GGG"
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:he_head",
+    "b": "sbw:grain"
   },
+  "pattern": [
+    "a",
+    "b"
+  ],
   "result": {
-    "id": "sbw:large_shell_he",
-    "count": 2
+    "count": 1,
+    "id": "sbw:large_shell_he"
   }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:emerald",
+    "b": "#sbw:common/glass_panes",
+    "c": "minecraft:spider_eye",
+    "d": "sbw:cell",
+    "e": "minecraft:observer",
+    "f": "minecraft:daylight_detector"
+  },
+  "pattern": [
+    "aba",
+    "cfc",
+    "ede"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:thermal_imaging_goggles"
+  }
+}

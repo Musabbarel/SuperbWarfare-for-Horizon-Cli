@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_dye",
+  "target": "sbw:m18_smoke_grenade",
+  "dye": "#sbw:common/dyes",
+  "result": {
+    "id": "sbw:m18_smoke_grenade"
+  }
+}

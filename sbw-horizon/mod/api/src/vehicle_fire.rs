@@ -33,11 +33,24 @@ impl Mod {
         let hm_key = (feed.vehicle, feed.weapon);
         let hm = w.heat_mag.entry(hm_key).or_default();
         hm.tick(wdef);
-        let can_heat_mag = hm.can_fire(wdef, player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0);
+        let unlimited =
+            player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0 || feed.vehicle_creative_box;
+        let can_heat_mag = hm.can_fire(wdef, unlimited);
         let fire = input.fire;
         let edge = fire && !w.was_fire;
         w.was_fire = fire;
-        let unlimited = player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0;
+        let mut veh_ammo_left = feed.vehicle_ammo_count;
+        let mut take_ammo = |host: &mut dyn Host, item: &str, lookup: AmmoLookup| -> bool {
+            if unlimited || item.is_empty() {
+                return true;
+            }
+            if veh_ammo_left > 0 {
+                veh_ammo_left -= 1;
+                wb::queue_vehicle_consume(feed.vehicle, item, 1);
+                return true;
+            }
+            consume_reserve_for(host, lookup, 1) > 0
+        };
         let muzzle = v3(feed.muzzle);
         let mut dir = v3(feed.dir);
         // Nişangâh yakınsaması: namlu kameradan kaçık olduğundan (paralaks / taret gecikmesi)
@@ -151,6 +164,14 @@ impl Mod {
                     .min_by(|a, b| a.1.total_cmp(&b.1))
                     .map(|(id, _)| id)
             });
+            // X aracı Y aracına kilitlendiyse Y aracında uyarı sesi çal.
+            if let Some(tid) = manual_target.or(w.lock_target)
+                && let Some(snap) = wb::snapshot(&player.dimension)
+                && let Some(e) = snap.entities.iter().find(|e| e.entity_id == tid)
+            {
+                let tpos = [(e.min[0] + e.max[0]) * 0.5, (e.min[1] + e.max[1]) * 0.5, (e.min[2] + e.max[2]) * 0.5];
+                self.warn_locked_target(host, tid, tpos, "sbw:warning_locked", 12);
+            }
         } else {
             w.lock_target = None;
         }
@@ -172,7 +193,7 @@ impl Mod {
                     return;
                 }
                 let heavy = AmmoLookup::Boxed { item: "sbw:heavy_ammo", key: "heavy" };
-                if !unlimited && consume_reserve_for(host, heavy, 1) == 0 {
+                if !take_ammo(host, "sbw:heavy_ammo", heavy) {
                     w.hmg_acc = 1.0;
                     if edge {
                         let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
@@ -186,7 +207,8 @@ impl Mod {
                     muzzle, shot.normalize() * f64::from(ammo.velocity), f64::from(ammo.damage), DEFAULT_HEADSHOT, owner_eid,
                 );
                 bullet.bypass_armor = f64::from(wdef.bypass_armor);
-                self.push_flight(&player.dimension, uuid, bullet, HitKind::Bullet, None);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.push_flight(&player.dimension, uuid, bullet, HitKind::Bullet, None, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 4.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -206,7 +228,7 @@ impl Mod {
                     return;
                 }
                 let ammo = &wdef.ammo[usize::from(feed.ammo_idx).min(wdef.ammo.len() - 1)];
-                if !unlimited && !ammo.item.is_empty() && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !take_ammo(host, ammo.item, direct(ammo.item)) {
                     w.hmg_acc = 1.0;
                     if edge {
                         let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
@@ -215,7 +237,8 @@ impl Mod {
                 }
                 w.hmg_acc -= 1.0;
                 w.heat_mag.entry(hm_key).or_default().on_fire(wdef, unlimited);
-                self.fire_cannon(&player.dimension, uuid, owner_eid, ammo, muzzle, dir, &mut w.rng);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.fire_cannon(&player.dimension, uuid, owner_eid, ammo, muzzle, dir, &mut w.rng, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 5.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -224,13 +247,14 @@ impl Mod {
                     return;
                 }
                 let ammo = &wdef.ammo[usize::from(feed.ammo_idx).min(wdef.ammo.len() - 1)];
-                if !unlimited && !ammo.item.is_empty() && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !take_ammo(host, ammo.item, direct(ammo.item)) {
                     let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
                 w.cannon_ready_at = now + u64::from(wdef.reload_ticks);
                 w.heat_mag.entry(hm_key).or_default().on_fire(wdef, unlimited);
-                self.fire_cannon(&player.dimension, uuid, owner_eid, ammo, muzzle, dir, &mut w.rng);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.fire_cannon(&player.dimension, uuid, owner_eid, ammo, muzzle, dir, &mut w.rng, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 6.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -238,7 +262,7 @@ impl Mod {
                 if !edge || now < w.tow_ready_at {
                     return;
                 }
-                if !unlimited && consume_reserve_for(host, direct("sbw:javelin_missile"), 1) == 0 {
+                if !take_ammo(host, "sbw:javelin_missile", direct("sbw:javelin_missile")) {
                     let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
@@ -249,7 +273,8 @@ impl Mod {
                     max_life: 400, explosion_damage: 60.0, explosion_radius: 8.0, direct_damage: 600.0,
                 };
                 // X ile kilitli hedef varsa TOW tel yerine hedefe güdümlenir.
-                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::JavelinMissile, muzzle, dir, params, owner_eid, manual_target.is_none(), manual_target);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ShellKind::He, "") as u8;
+                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::JavelinMissile, muzzle, dir, params, owner_eid, manual_target.is_none(), manual_target, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 4.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -267,7 +292,7 @@ impl Mod {
                 }
                 // N ile seçilen roket türü: HE / yakıcı / zehirli / duman / körlük.
                 let ammo = &wdef.ammo[usize::from(feed.ammo_idx).min(wdef.ammo.len().saturating_sub(1))];
-                if !unlimited && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !take_ammo(host, ammo.item, direct(ammo.item)) {
                     if edge {
                         let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                         let _ = host.action_bar(uuid, Text::literal(format!("[sbw] {} roketi yok", ammo.name)));
@@ -287,7 +312,8 @@ impl Mod {
                     explosion_radius: f64::from(ammo.explosion_radius), direct_damage: f64::from(ammo.damage),
                 };
                 let payload = rocket_payload(ammo.item);
-                self.spawn_ordnance_payload(&player.dimension, uuid, OrdnanceKind::RocketStandard, muzzle, shot, params, owner_eid, false, None, payload);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.spawn_ordnance_payload(&player.dimension, uuid, OrdnanceKind::RocketStandard, muzzle, shot, params, owner_eid, false, None, payload, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 4.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -301,7 +327,7 @@ impl Mod {
                     return;
                 }
                 let ammo = &wdef.ammo[0];
-                if !unlimited && !feed.is_drone && !ammo.item.is_empty() && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !feed.is_drone && !take_ammo(host, ammo.item, direct(ammo.item)) {
                     let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
@@ -319,7 +345,8 @@ impl Mod {
                     explosion_damage: f64::from(ammo.explosion_damage), explosion_radius: f64::from(ammo.explosion_radius),
                     direct_damage: f64::from(ammo.damage),
                 };
-                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::RocketTbg, drop_pos, fwd, params, owner_eid, false, None);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::RocketTbg, drop_pos, fwd, params, owner_eid, false, None, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.vehicle_pos, 7, 4.0, 0.8);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -328,7 +355,7 @@ impl Mod {
                     return;
                 }
                 let ammo = &wdef.ammo[0];
-                if !unlimited && !ammo.item.is_empty() && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !take_ammo(host, ammo.item, direct(ammo.item)) {
                     let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
@@ -343,12 +370,19 @@ impl Mod {
                     explosion_damage: f64::from(ammo.explosion_damage), explosion_radius: f64::from(ammo.explosion_radius),
                     direct_damage: f64::from(ammo.damage),
                 };
-                self.spawn_turret_ordnance(&player.dimension, uuid, kind, muzzle, dir, params, owner_eid, false, target_eid);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.spawn_turret_ordnance(&player.dimension, uuid, kind, muzzle, dir, params, owner_eid, false, target_eid, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 4.5, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
             WeaponKind::SwarmDrone => {
                 if !edge || now < w.cannon_ready_at || !can_heat_mag {
+                    return;
+                }
+                // Jammer altındaki araç hiçbir dron türünü atamaz.
+                if sens.is_jammed(feed.vehicle, now) {
+                    let _ = host.action_bar(uuid, Text::literal("[sbw] KARISTIRMA: dron atilamaz"));
+                    let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
                 let drone = usize::from(feed.ammo_idx).min(wdef.ammo.len() - 1);
@@ -410,11 +444,12 @@ impl Mod {
                     explosion_radius: f64::from(ammo.explosion_radius), direct_damage: f64::from(ammo.damage),
                 };
                 // Sürü: SWARM_SIZE dron, yelpaze halinde çıkar; her biri düşük hasarlı (vehicle_weapon SWARM_DRONE_SHELLS).
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
                 for i in 0..SWARM_SIZE {
                     let a = (i as f64 / SWARM_SIZE as f64) * std::f64::consts::TAU;
                     let off = Vec3::new(a.cos() * 0.9, 1.5 + 0.15 * (i % 2) as f64, a.sin() * 0.9);
                     let d = (launch_dir + Vec3::new(a.cos() * 0.35, 0.0, a.sin() * 0.35)).normalize();
-                    self.spawn_ordnance_payload(&player.dimension, uuid, OrdnanceKind::JavelinMissile, muzzle + off, d, params, owner_eid, false, target_eid, PAYLOAD_SWARM_DRONE);
+                    self.spawn_ordnance_payload(&player.dimension, uuid, OrdnanceKind::JavelinMissile, muzzle + off, d, params, owner_eid, false, target_eid, PAYLOAD_SWARM_DRONE, pen);
                 }
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 3.5, 1.2);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
@@ -424,7 +459,7 @@ impl Mod {
                     return;
                 }
                 let ammo = &wdef.ammo[usize::from(feed.ammo_idx).min(wdef.ammo.len() - 1)];
-                if !unlimited && !ammo.item.is_empty() && consume_reserve_for(host, direct(ammo.item), 1) == 0 {
+                if !take_ammo(host, ammo.item, direct(ammo.item)) {
                     let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
                     return;
                 }
@@ -457,7 +492,8 @@ impl Mod {
                     max_life: ammo.life, explosion_damage: f64::from(ammo.explosion_damage),
                     explosion_radius: f64::from(ammo.explosion_radius), direct_damage: f64::from(ammo.damage),
                 };
-                self.spawn_turret_ordnance(&player.dimension, uuid, kind, muzzle + Vec3::new(0.0, 0.8, 0.0), launch_dir, params, owner_eid, false, None);
+                let pen = vw::vehicle_weapon_penetration(wdef.id, ammo.shell, ammo.item) as u8;
+                self.spawn_turret_ordnance(&player.dimension, uuid, kind, muzzle + Vec3::new(0.0, 0.8, 0.0), launch_dir, params, owner_eid, false, None, pen);
                 let _ = host.play_sound(wdef.fire_sound, feed.muzzle, 7, 5.0, 1.0);
                 wb::mark_turret_shot(feed.vehicle, feed.turret_idx);
             }
@@ -467,7 +503,7 @@ impl Mod {
     }
 
     /// Uçuştaki mermi listesine ekler (sınır MAX_FLIGHTS).
-    pub(super) fn push_flight(&self, dimension: &str, owner: u128, bullet: Bullet, hit_kind: HitKind, cannon: Option<CannonShot>) {
+    pub(super) fn push_flight(&self, dimension: &str, owner: u128, bullet: Bullet, hit_kind: HitKind, cannon: Option<CannonShot>, penetration: u8) {
         let mut flights = self.flights.lock().unwrap();
         if flights.len() >= MAX_FLIGHTS {
             flights.remove(0);
@@ -481,13 +517,14 @@ impl Mod {
             hit_kind,
             special: false,
             cannon,
+            penetration,
         });
         Self::refresh_queries_locked(&flights, &self.queries, dimension);
     }
 
     /// Top atışı: tek mermi (AP/HE/APFSDS) ya da `pellets` adet şarapnel saçması.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn fire_cannon(&self, dimension: &str, owner: u128, owner_eid: u64, ammo: &AmmoDef, muzzle: Vec3, dir: Vec3, rng: &mut Rng) {
+    pub(super) fn fire_cannon(&self, dimension: &str, owner: u128, owner_eid: u64, ammo: &AmmoDef, muzzle: Vec3, dir: Vec3, rng: &mut Rng, penetration: u8) {
         for _ in 0..ammo.pellets.max(1) {
             let shot = apply_calibrated_spread(dir, f64::from(ammo.spread), rng);
             let mut bullet = Bullet::new(
@@ -496,7 +533,7 @@ impl Mod {
             bullet.gravity = f64::from(ammo.gravity);
             bullet.max_age = ammo.life;
             if ammo.shell == ShellKind::Grape {
-                self.push_flight(dimension, owner, bullet, HitKind::Bullet, None);
+                self.push_flight(dimension, owner, bullet, HitKind::Bullet, None, penetration);
             } else {
                 let cannon = CannonShot {
                     pierce: PierceState::new(ammo.ap_durability),
@@ -504,7 +541,7 @@ impl Mod {
                     explosion_damage: f64::from(ammo.explosion_damage),
                     explosion_radius: f64::from(ammo.explosion_radius),
                 };
-                self.push_flight(dimension, owner, bullet, HitKind::Explosion, Some(cannon));
+                self.push_flight(dimension, owner, bullet, HitKind::Explosion, Some(cannon), penetration);
             }
         }
     }
@@ -525,27 +562,53 @@ impl Mod {
         if now < w.smoke_ready_at {
             return;
         }
-        w.smoke_ready_at = now + u64::from(wdef.reload_ticks);
+        w.smoke_ready_at = now + if feed.is_aircraft { 20 } else { u64::from(wdef.reload_ticks) };
         let origin = v3(feed.smoke_origin);
         if feed.is_aircraft {
-            // Hava aracı karşı tedbiri (Flare/Chaff): 8 parlayan fişek + gelen kilitli füzeleri boz.
+            // Hava aracı karşı tedbiri (Flare/Chaff): 8 parlayan fişek bırak; bu basışta her kilitli füze için toplam %35 sapma şansı.
             w.flare_until = now + 80;
-            for i in 0..8 {
-                let side = if i % 2 == 0 { -1.0 } else { 1.0 };
-                let spread = (f64::from(feed.hull_yaw) + side * (55.0 + 10.0 * f64::from(i))).to_radians();
-                let pos = [origin.x - spread.sin() * 1.6, origin.y - 0.5, origin.z + spread.cos() * 1.6];
-                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, pos, [0.35, 0.25, 0.35], 0.08, 12);
-                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, pos, [0.4, 0.2, 0.4], 0.04, 6);
-            }
-            // Bu araca kilitlenmiş tüm füzelerin kilidini kır.
-            let mut ords = self.ordnances.lock().unwrap();
-            for o in ords.iter_mut() {
-                if o.ent.locked_target == Some(feed.vehicle) || o.ent.locked_target == Some(owner_eid as u32) {
-                    o.ent.locked_target = None;
+            let mut flare_ids = [0u32; 8];
+            {
+                let mut flares = self.flares.lock().unwrap();
+                for (i, slot) in flare_ids.iter_mut().enumerate() {
+                    let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+                    let spread = (f64::from(feed.hull_yaw) + side * (65.0 + 12.0 * (i as f64))).to_radians();
+                    let fid = self.next_ord_id.fetch_add(1, Ordering::Relaxed);
+                    *slot = fid;
+                    let pos = Vec3::new(origin.x - spread.sin() * 1.8, origin.y - 0.5, origin.z + spread.cos() * 1.8);
+                    let spd = 0.55 + 0.08 * (i as f64);
+                    let vel = Vec3::new(-spread.sin() * spd, -0.12 - 0.03 * ((i % 3) as f64), spread.cos() * spd);
+                    flares.push(FlareDecoy {
+                        id: fid,
+                        dimension: dimension.to_owned(),
+                        pos,
+                        vel,
+                        ttl: 80,
+                    });
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, arr(pos), [0.35, 0.25, 0.35], 0.08, 12);
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, arr(pos), [0.4, 0.2, 0.4], 0.04, 6);
                 }
             }
-            let _ = host.play_sound(wdef.fire_sound, feed.smoke_origin, 7, 4.0, 1.4);
-            let _ = host.action_bar(owner, Text::literal("[sbw] FLARE / CHAFF bırakıldı!"));
+            // Bu araca kilitlenmiş her füze için bu flare salvosunda toplam %35 şansla fişeklerden birine sapma.
+            let mut diverted = 0usize;
+            let mut ords = self.ordnances.lock().unwrap();
+            for o in ords.iter_mut() {
+                if o.decoy_id.is_none()
+                    && (o.ent.locked_target == Some(feed.vehicle) || o.ent.locked_target == Some(owner_eid as u32))
+                    && w.rng.next_f64() < 0.35
+                {
+                    o.ent.locked_target = None;
+                    o.decoy_id = Some(flare_ids[diverted % flare_ids.len()]);
+                    diverted += 1;
+                }
+            }
+            let _ = host.play_sound("sbw:decoy_release", feed.smoke_origin, 7, 4.0, 1.0);
+            let msg = if diverted > 0 {
+                format!("[sbw] FLARE / CHAFF! ({diverted} füze saptı)")
+            } else {
+                "[sbw] FLARE / CHAFF bırakıldı!".to_owned()
+            };
+            let _ = host.action_bar(owner, Text::literal(msg));
             return;
         }
         let lift = 25f64.to_radians();
@@ -556,7 +619,7 @@ impl Mod {
             let mut params = OrdnanceParams::for_grenade(OrdnanceKind::SmokeGrenade);
             params.speed = 1.5;
             params.max_speed = 1.5;
-            self.spawn_turret_ordnance(dimension, owner, OrdnanceKind::SmokeGrenade, origin, dir, params, owner_eid, false, None);
+            self.spawn_turret_ordnance(dimension, owner, OrdnanceKind::SmokeGrenade, origin, dir, params, owner_eid, false, None, vw::PenetrationClass::Weak as u8);
         }
         let _ = host.play_sound(wdef.fire_sound, feed.smoke_origin, 7, 4.0, 1.0);
     }
@@ -573,8 +636,9 @@ impl Mod {
         owner_eid: u64,
         wire: bool,
         target_eid: Option<u32>,
+        penetration: u8,
     ) {
-        self.spawn_ordnance_payload(dimension, owner, kind, pos, dir, params, owner_eid, wire, target_eid, 0);
+        self.spawn_ordnance_payload(dimension, owner, kind, pos, dir, params, owner_eid, wire, target_eid, 0, penetration);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -590,6 +654,7 @@ impl Mod {
         wire: bool,
         target_eid: Option<u32>,
         payload: u8,
+        penetration: u8,
     ) {
         let oid = self.next_ord_id.fetch_add(1, Ordering::Relaxed);
         let ent = OrdnanceEntity::spawn(oid, kind, pos, dir, Vec3::ZERO, params, owner_eid, target_eid);
@@ -603,7 +668,7 @@ impl Mod {
         if ords.len() >= MAX_ORDNANCES {
             ords.remove(0);
         }
-        ords.push(ServerOrdnance { dimension: dimension.to_owned(), owner, ent, last_target_pos, wire, payload });
+        ords.push(ServerOrdnance { dimension: dimension.to_owned(), owner, ent, last_target_pos, wire, payload, penetration, decoy_id: None });
         Self::refresh_ord_queries_locked(&ords, &self.ord_queries, dimension);
     }
 }

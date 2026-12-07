@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:redstone_torch",
+    "b": "minecraft:stone_button",
+    "c": "#sbw:common/plates/plastic"
+  },
+  "pattern": [
+    " a",
+    "bc"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:detonator"
+  }
+}

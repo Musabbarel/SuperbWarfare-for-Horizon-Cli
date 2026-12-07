@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "sbw:cell",
+  "base": "sbw:epic_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:sentinel"
+  },
+  "template": "sbw:sentinel_blueprint"
+}

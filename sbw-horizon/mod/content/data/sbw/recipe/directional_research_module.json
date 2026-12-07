@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "#sbw:common/ingots/gold",
+    "c": "sbw:ancient_cpu",
+    "d": "#sbw:common/gems/diamond"
+  },
+  "pattern": [
+    "ada",
+    "bcb",
+    "ada"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:directional_research_module"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:seeker",
+    "b": "sbw:propeller",
+    "c": "sbw:motor",
+    "d": "sbw:high_energy_explosives",
+    "e": "sbw:cell"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    "ded"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:swarm_drone"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/glass_blocks",
+    "b": "sbw:data_chip_substrate",
+    "c": "#sbw:common/ingots/steel",
+    "d": "#sbw:common/nuggets/gold"
+  },
+  "pattern": [
+    " a ",
+    "cbc",
+    " d "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:rare_blueprint_data_chip"
+  }
+}

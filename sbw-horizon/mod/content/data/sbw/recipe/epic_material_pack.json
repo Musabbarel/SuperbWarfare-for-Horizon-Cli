@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:cemented_carbide_barrel",
+    "sbw:cemented_carbide_action",
+    "sbw:cemented_carbide_spring",
+    "sbw:cemented_carbide_trigger"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:epic_material_pack"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:common/storage_blocks/steel",
+    "c": "minecraft:stick"
+  },
+  "pattern": [
+    "aba",
+    " c ",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:steel_hammer"
+  }
+}

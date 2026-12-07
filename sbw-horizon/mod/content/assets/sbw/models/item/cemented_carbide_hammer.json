@@ -1,0 +1,7 @@
+{
+  "parent": "sbw:item/hammer_base",
+  "textures": {
+    "0": "sbw:item/cemented_carbide_hammer",
+    "particle": "sbw:item/cemented_carbide_hammer"
+  }
+}

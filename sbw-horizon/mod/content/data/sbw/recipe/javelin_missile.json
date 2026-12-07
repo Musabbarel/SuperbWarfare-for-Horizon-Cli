@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " R ",
-    "ITI",
-    "AGA"
-  ],
+  "category": "equipment",
   "key": {
-    "R": "minecraft:redstone",
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "A": "minecraft:gold_ingot",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:seeker",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:ap_head",
+    "d": "sbw:missile_engine"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:javelin_missile",
-    "count": 1
+    "count": 1,
+    "id": "sbw:javelin_missile"
   }
 }

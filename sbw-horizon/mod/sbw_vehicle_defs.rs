@@ -5,7 +5,7 @@ use crate::mobs::sbw_boat::BoatParams;
 use crate::mobs::sbw_car_drive_engine::{DriveParams, SteerParams};
 use crate::mobs::sbw_track::TrackParams;
 use crate::mobs::sbw_vehicle_weapon::{
-    W_AH6_MINIGUN, W_ANNIHILATOR_CANNON, W_AUTOCANNON_20MM, W_AUTOCANNON_25MM,
+    ArmorTier, W_AH6_MINIGUN, W_ANNIHILATOR_CANNON, W_AUTOCANNON_20MM, W_AUTOCANNON_25MM,
     W_AUTOCANNON_25MM_AA, W_AUTOCANNON_30MM, W_BOFORS_40MM, W_BOMB_MK82, W_BOMB_MK84,
     W_CANNON_M1A2, W_CANNON_T90, W_CANNON_YX100, W_CANNON_ZTZ99A, W_COAX_MG, W_COMMANDER_MG,
     W_GAU8_30MM, W_HMG, W_HOWITZER_155MM, W_LOCK_AGM65, W_LOCK_FIM92, W_M102_105MM, W_MORTAR_SHELL,
@@ -144,7 +144,7 @@ const fn cabin_seat(x: f64, y: f64, z: f64) -> Seat {
 
 // Orijinal sodayo_pick_up.json (8 koltuk) ve silahlı alt modellerin Seats listeleri.
 static BASE_SEATS: [Seat; 8] = [
-    cabin_seat(0.61, 0.11, 0.81), cabin_seat(-0.61, 0.11, 0.81), Seat { pos: Vec3::new(1.05, 0.75, -0.7), turret: None, weapons: &[W_SWARM_DRONE], hide_rider: false }, seat(-1.05, 0.75, -0.7),
+    cabin_seat(0.61, 0.11, 0.81), cabin_seat(-0.61, 0.11, 0.81), seat(1.05, 0.75, -0.7), seat(-1.05, 0.75, -0.7),
     seat(0.42, 0.125, -2.18), seat(-0.42, 0.125, -2.18), seat(0.0, 1.2, 0.0), seat(0.0, 0.75, -2.75),
 ];
 // Roketatarda nişancı koltuğu yok: ilk sürümde sürücü (0) kullanır.
@@ -519,7 +519,7 @@ static LAV150_PARTS: [PartDef; 4] = [
 
 static TRUCK_SEATS: [Seat; 2] = [
     cabin_seat(0.6625, 1.025, 3.6375),
-    Seat { pos: Vec3::new(-0.6625, 1.025, 3.6375), turret: None, weapons: &[W_SWARM_DRONE], hide_rider: true },
+    cabin_seat(-0.6625, 1.025, 3.6375),
 ];
 static TRUCK_PARTS: [PartDef; 7] = [
     PartDef { name: "wheel_l0", pivot_px: [3.35915, 10.50242, -6.55954], kind: PartKind::Wheel { front: true } },
@@ -613,7 +613,7 @@ const AH6_HELI: HeliParams = HeliParams {
 };
 static AH6_SEATS: [Seat; 4] = [
     Seat { pos: Vec3::new(0.338, 0.638, 0.75), turret: None, weapons: &[W_AH6_MINIGUN, W_ROCKET], hide_rider: true },
-    cabin_seat(-0.3375, 0.638, 0.75),
+    Seat { pos: Vec3::new(-0.3375, 0.638, 0.75), turret: None, weapons: &[W_SWARM_DRONE], hide_rider: true },
     seat(-1.05, 0.3, 0.0),
     seat(1.05, 0.3, 0.0),
 ];
@@ -655,7 +655,7 @@ const MI28_HELI: HeliParams = HeliParams {
 };
 static MI28_SEATS: [Seat; 2] = [
     Seat { pos: Vec3::new(0.0, 1.472, 1.69), turret: None, weapons: &[W_ROCKET, W_LOCK_AGM65], hide_rider: true },
-    Seat { pos: Vec3::new(0.0, 1.003, 2.859), turret: Some(0), weapons: &[W_AUTOCANNON_30MM, W_LOCK_AGM65], hide_rider: true },
+    Seat { pos: Vec3::new(0.0, 1.003, 2.859), turret: Some(0), weapons: &[W_AUTOCANNON_30MM, W_LOCK_AGM65, W_SWARM_DRONE], hide_rider: true },
 ];
 static MI28_TURRETS: [TurretDef; 1] = [TurretDef {
     yaw_part: Some("turret"), pitch_part: Some("barrel"),
@@ -1416,7 +1416,7 @@ static VEHICLES: [VehicleDef; 43] = [VehicleDef {
         height: 0.45,
         seats: &DRONE_SEATS,
         turrets: &[],
-        parts: &[],
+        parts: &DRONE_PARTS,
         motor: Motor::Heli(DRONE_HELI),
         smoke: None,
         model: "sbw:drone",
@@ -1648,6 +1648,12 @@ const DRONE_HELI: HeliParams = HeliParams {
 static DRONE_SEATS: [Seat; 1] = [
     Seat { pos: Vec3::new(0.0, 0.2, 0.0), turret: None, weapons: &[W_BOMB_MK82], hide_rider: true },
 ];
+static DRONE_PARTS: [PartDef; 4] = [
+    PartDef { name: "wing_fl", kind: PartKind::MainRotor, pivot_px: [3.12578, 11.16, 5.03359] },
+    PartDef { name: "wing_fr", kind: PartKind::MainRotor, pivot_px: [12.87422, 11.16, 5.03359] },
+    PartDef { name: "wing_br", kind: PartKind::MainRotor, pivot_px: [12.10859, 11.16, 11.93984] },
+    PartDef { name: "wing_bl", kind: PartKind::MainRotor, pivot_px: [3.89141, 11.16, 11.93984] },
+];
 
 const AIR_SHEEP_AIRSHIP: AirshipParams = AirshipParams {
     max_speed: 0.55, max_vertical_speed: 0.28, accel: 0.035, vertical_accel: 0.025, turn_speed: 2.4, drag: 0.07,
@@ -1689,7 +1695,7 @@ const WHEELCHAIR_DRIVE: DriveParams = DriveParams {
     forward_acceleration: 0.035, reverse_acceleration: 0.025,
     brake_deceleration: 0.08, coast_deceleration: 0.02,
 };
-static WHEELCHAIR_SEATS: [Seat; 1] = [Seat { pos: Vec3::new(0.0, 0.35, 0.0), turret: None, weapons: &[W_SWARM_DRONE], hide_rider: false }];
+static WHEELCHAIR_SEATS: [Seat; 1] = [seat(0.0, 0.35, 0.0)];
 
 static MORTAR_SEATS: [Seat; 1] = [
     Seat { pos: Vec3::new(0.0, 0.4, -0.75), turret: None, weapons: &[W_MORTAR_SHELL], hide_rider: false },
@@ -1814,4 +1820,19 @@ pub fn turret_frame(def: &VehicleDef, angles: &[[f32; 2]], i: usize) -> (Vec3, f
 /// Bu koltuğun silahı olan tareti (ilk eşleşen `controller`).
 pub fn seat_turret(def: &VehicleDef, seat: usize) -> Option<usize> {
     def.turrets.iter().position(|t| t.controller == seat)
+}
+
+/// Araç zırh seviyesi: Taşıyıcı/hafif = Low, Hava savunma/ZMA/uçak/heli/obüs = Medium, Tank = High.
+pub fn vehicle_armor_tier(id: &str) -> ArmorTier {
+    match id {
+        "sbw:t_90a" | "sbw:m_1a_2" | "sbw:ztz_99a" | "sbw:yx_100" | "sbw:prism_tank" => {
+            ArmorTier::High
+        }
+        "sbw:lav_ad" | "sbw:hpj_11" | "sbw:bmp_2" | "sbw:bradley" | "sbw:lav_25" | "sbw:lav_150"
+        | "sbw:ah_6" | "sbw:mi_28" | "sbw:a_10a" | "sbw:j_16" | "sbw:ac_130h" | "sbw:ju_87"
+        | "sbw:kv_16" | "sbw:kirov" | "sbw:happiest_ghast" | "sbw:plz_05" | "sbw:fh_77bw"
+        | "sbw:mk_42" | "sbw:mle_1934" | "sbw:bl_132" | "sbw:laser_tower"
+        | "sbw:waveforce_tower" | "sbw:annihilator" => ArmorTier::Medium,
+        _ => ArmorTier::Low,
+    }
 }

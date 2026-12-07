@@ -2903,5 +2903,29 @@
         "stream": false
       }
     ]
+  },
+  "warning_locking": {
+    "sounds": [
+      {
+        "name": "sbw:warning/locking",
+        "stream": false
+      }
+    ]
+  },
+  "warning_locked": {
+    "sounds": [
+      {
+        "name": "sbw:warning/locked",
+        "stream": false
+      }
+    ]
+  },
+  "warning_missile": {
+    "sounds": [
+      {
+        "name": "sbw:warning/missile",
+        "stream": false
+      }
+    ]
   }
 }

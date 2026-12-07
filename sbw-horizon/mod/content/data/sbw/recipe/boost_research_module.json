@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "#sbw:common/ingots/gold",
+    "c": "sbw:data_chip_substrate",
+    "d": "#sbw:common/gems/emerald"
+  },
+  "pattern": [
+    "ada",
+    "bcb",
+    "ada"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:boost_research_module"
+  }
+}

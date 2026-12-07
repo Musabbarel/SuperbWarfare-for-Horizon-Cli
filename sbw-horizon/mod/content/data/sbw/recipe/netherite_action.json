@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "minecraft:netherite_ingot",
+  "base": "sbw:cemented_carbide_action",
+  "result": {
+    "count": 1,
+    "id": "sbw:netherite_action"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

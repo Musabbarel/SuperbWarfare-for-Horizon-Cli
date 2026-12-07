@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/plates/copper",
+    "b": "minecraft:amethyst_shard",
+    "d": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "dad",
+    "aba",
+    "dad"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:data_chip_substrate"
+  }
+}

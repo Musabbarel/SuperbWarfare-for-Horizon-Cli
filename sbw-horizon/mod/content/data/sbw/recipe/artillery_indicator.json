@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:spyglass",
+    "b": "sbw:monitor",
+    "c": "sbw:firing_parameters"
+  },
+  "pattern": [
+    " b ",
+    "aca"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:artillery_indicator"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:tripwire_hook",
+    "b": "#sbw:common/ingots/steel",
+    "c": "minecraft:copper_ingot",
+    "d": "minecraft:redstone"
+  },
+  "pattern": [
+    "ba ",
+    "bbb",
+    "dcd"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:catapult_shuttle"
+  }
+}

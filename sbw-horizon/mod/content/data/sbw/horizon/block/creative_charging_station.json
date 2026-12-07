@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:furnace",
+  "item": true,
+  "properties": {
+    "hardness": -1.0,
+    "explosion_resistance": 3600000.0
+  }
+}

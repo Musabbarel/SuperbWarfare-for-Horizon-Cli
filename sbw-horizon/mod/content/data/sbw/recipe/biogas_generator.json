@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "minecraft:hopper",
+    "c": "minecraft:tinted_glass",
+    "d": "minecraft:cauldron",
+    "e": "sbw:cell",
+    "f": "minecraft:blast_furnace"
+  },
+  "pattern": [
+    "aba",
+    "cdc",
+    "efe"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:biogas_generator"
+  }
+}

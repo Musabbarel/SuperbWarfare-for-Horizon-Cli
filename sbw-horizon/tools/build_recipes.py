@@ -1,136 +1,121 @@
 #!/usr/bin/env python3
-"""Faz 5: Superb Warfare -> Horizon Survival crafting tarifleri üreticisi.
-
-`sbw-horizon/mod/content/data/sbw/recipe/*.json` dosyalarını standart
-Minecraft 1.21.1 `minecraft:crafting_shaped` formatında üretir ve her hedef
-eşyanın `data/sbw/horizon/item/<id>.json` olarak mevcut olduğunu doğrular.
-"""
-
+"""Orijinal modun vanilla istasyon tariflerini Horizon eşya biçimine çevirir."""
 import json
-import pathlib
+import zipfile
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "mod/content"
-ITEMS_DIR = CONTENT / "data/sbw/horizon/item"
-RECIPE_DIR = CONTENT / "data/sbw/recipe"
+from build_materials_content import CONTENT, EX, EXCLUDED, EX_RECIPES, ROOT, load_json, renamespace, write_json
 
-I = "minecraft:iron_ingot"
-IB = "minecraft:iron_block"
-C = "minecraft:copper_ingot"
-G = "minecraft:gunpowder"
-R = "minecraft:redstone"
-RB = "minecraft:redstone_block"
-D = "minecraft:diamond"
-N = "minecraft:netherite_ingot"
-T = "minecraft:tnt"
-P = "minecraft:glass_pane"
-W = "minecraft:oak_planks"
-S = "minecraft:stick"
-O = "minecraft:obsidian"
-A = "minecraft:gold_ingot"
-B = "minecraft:oak_boat"
-E = "minecraft:blaze_rod"
-F = "minecraft:feather"
-
-RECIPES = {
-    # --- Mühimmat & Kutular ---
-    "handgun_ammo": ([" C ", " G ", " C "], {"C": C, "G": G}, 16),
-    "rifle_ammo": ([" I ", "CGC", " C "], {"I": I, "C": C, "G": G}, 16),
-    "shotgun_ammo": ([" I ", "RGR", " C "], {"I": I, "R": R, "G": G, "C": C}, 12),
-    "sniper_ammo": ([" I ", "IGI", " C "], {"I": I, "G": G, "C": C}, 8),
-    "heavy_ammo": ([" I ", "IGI", "CCC"], {"I": I, "G": G, "C": C}, 8),
-    "ammo_box": (["III", "IWI", "III"], {"I": I, "W": "minecraft:chest"}, 1),
-    "rpg_rocket_standard": ([" I ", "ITI", " G "], {"I": I, "T": T, "G": G}, 2),
-    "rpg_rocket_tbg": ([" E ", "ITI", " G "], {"E": E, "I": I, "T": T, "G": G}, 2),
-    "grenade_40mm": ([" C ", "GTG", " I "], {"C": C, "G": G, "T": T, "I": I}, 4),
-    "javelin_missile": ([" R ", "ITI", "AGA"], {"R": R, "I": I, "T": T, "A": A, "G": G}, 1),
-    "medium_anti_air_missile": ([" P ", "ITI", "RGR"], {"P": P, "I": I, "T": T, "R": R, "G": G}, 1),
-    "large_shell_ap": ([" I ", "IDI", "GGG"], {"I": I, "D": D, "G": G}, 2),
-    "large_shell_he": ([" I ", "ITI", "GGG"], {"I": I, "T": T, "G": G}, 2),
-    "large_shell_apfsds": ([" N ", "IDI", "GGG"], {"N": N, "I": I, "D": D, "G": G}, 2),
-    "large_shell_gs": ([" C ", "IGI", "GGG"], {"C": C, "I": I, "G": G}, 2),
-
-    # --- El Bombaları ---
-    "hand_grenade": ([" I ", "IGI", " I "], {"I": I, "G": G}, 2),
-    "rgo_grenade": ([" R ", "IGI", " I "], {"R": R, "I": I, "G": G}, 2),
-    "m18_smoke_grenade": ([" I ", "GCG", " I "], {"I": I, "G": G, "C": "minecraft:coal"}, 2),
-
-    # --- Temel Silahlar (Survival erişimi) ---
-    "glock_17": (["III", "  I", "  S"], {"I": I, "S": S}, 1),
-    "m_1911": (["III", "  W", "  S"], {"I": I, "W": W, "S": S}, 1),
-    "ak_47": (["III", "IWW", " S "], {"I": I, "W": W, "S": S}, 1),
-    "m_4": (["III", "IRI", " S "], {"I": I, "R": R, "S": S}, 1),
-    "m_870": (["III", "WWI", "  W"], {"I": I, "W": W}, 1),
-    "k_98": (["IIP", "WWW", "  W"], {"I": I, "P": P, "W": W}, 1),
-    "svd": (["IIP", "IWW", " R "], {"I": I, "P": P, "W": W, "R": R}, 1),
-    "m_98b": (["IDP", "III", " S "], {"I": I, "D": D, "P": P, "S": S}, 1),
-    "m_249": (["III", "IBI", "S S"], {"I": I, "B": IB, "S": S}, 1),
-    "rpg": (["  T", "III", "W  "], {"T": T, "I": I, "W": W}, 1),
-    "m_79": (["II ", "IW ", "  W"], {"I": I, "W": W}, 1),
-    "javelin": (["IPR", "IBI", "R  "], {"I": I, "P": P, "R": R, "B": IB}, 1),
-    "igla_9k38": (["IPR", "III", "R  "], {"I": I, "P": P, "R": R}, 1),
-    "bocek": ([" IS", "I S", " IS"], {"I": I, "S": "minecraft:string"}, 1),
-    "taser": ([" C ", "CRC", " I "], {"C": C, "R": R, "I": I}, 1),
-
-    # --- Araçlar: Tekerlekli ---
-    "sodayo_pick_up": (["IPI", "BRB", "I I"], {"I": I, "P": P, "B": IB, "R": R}, 1),
-    "sodayo_pick_up_hmg": ([" I ", "BSB", " R "], {"I": I, "B": IB, "S": "sbw:sodayo_pick_up", "R": R}, 1),
-    "sodayo_pick_up_rocket": ([" T ", "BSB", " R "], {"T": T, "B": IB, "S": "sbw:sodayo_pick_up", "R": R}, 1),
-    "sodayo_pick_up_tow": ([" D ", "BSB", " T "], {"D": D, "B": IB, "S": "sbw:sodayo_pick_up", "T": T}, 1),
-    "truck": (["IPI", "BBB", "B B"], {"I": I, "P": P, "B": IB}, 1),
-    "lav_150": (["IBI", "BRB", "I I"], {"I": I, "B": IB, "R": RB}, 1),
-    "lav_25": (["DBI", "BRB", "B B"], {"D": D, "I": I, "B": IB, "R": RB}, 1),
-    "lav_ad": (["RBR", "BDB", "B B"], {"R": RB, "B": IB, "D": D}, 1),
-    "fh_77bw": (["TBT", "BRB", "B B"], {"T": T, "B": IB, "R": RB}, 1),
-
-    # --- Araçlar: Paletli Tanklar & ZMA ---
-    "bmp_2": (["IBI", "BTB", "OOO"], {"I": I, "B": IB, "T": T, "O": O}, 1),
-    "bradley": (["DBI", "BTB", "OOO"], {"D": D, "I": I, "B": IB, "T": T, "O": O}, 1),
-    "t_90a": (["BDB", "BRB", "OOO"], {"B": IB, "D": D, "R": RB, "O": O}, 1),
-    "m_1a_2": (["BNB", "BRB", "OOO"], {"B": IB, "N": N, "R": RB, "O": O}, 1),
-    "ztz_99a": (["DBD", "BRB", "OOO"], {"D": D, "B": IB, "R": RB, "O": O}, 1),
-    "yx_100": (["NNN", "BRB", "OOO"], {"N": N, "B": IB, "R": RB, "O": O}, 1),
-    "plz_05": (["TBT", "BRB", "OOO"], {"T": T, "B": IB, "R": RB, "O": O}, 1),
-    "prism_tank": (["EDE", "BRB", "OOO"], {"E": E, "D": D, "B": IB, "R": RB, "O": O}, 1),
-
-    # --- Araçlar: Su Araçları ---
-    "tiny_speedboat": ([" I ", "RBR", "III"], {"I": I, "R": R, "B": B}, 1),
-    "speedboat": (["IPI", "RBR", "BBB"], {"I": I, "P": P, "R": RB, "B": B}, 1),
-
-    # --- Araçlar: Hava Araçları ---
-    "ah_6": (["III", "PBP", " R "], {"I": I, "P": P, "B": IB, "R": RB}, 1),
-    "mi_28": (["IBI", "DBD", " T "], {"I": I, "B": IB, "D": D, "T": T}, 1),
-    "a_10a": (["FIF", "DBD", " T "], {"F": F, "I": I, "D": D, "B": IB, "T": T}, 1),
-    "j_16": (["FNF", "DBD", " R "], {"F": F, "N": N, "D": D, "B": IB, "R": RB}, 1),
-
-    # --- Sabit Silahlar ve Savunma Kuleleri ---
-    "tow": ([" T ", "IRI", "I I"], {"T": T, "I": I, "R": R}, 1),
-    "mk_42": (["III", "BTB", "BBB"], {"I": I, "B": IB, "T": T}, 1),
-    "mle_1934": (["IDI", "BTB", "BBB"], {"I": I, "D": D, "B": IB, "T": T}, 1),
-    "bl_132": (["ITI", "BRB", "BBB"], {"I": I, "T": T, "B": IB, "R": RB}, 1),
-    "hpj_11": (["IRI", "BDB", "BBB"], {"I": I, "R": RB, "B": IB, "D": D}, 1),
-    "type_63": (["TTT", "IRI", "I I"], {"T": T, "I": I, "R": R}, 1),
-    "laser_tower": ([" E ", "DRD", "BBB"], {"E": E, "D": D, "R": RB, "B": IB}, 1),
+OUT = CONTENT / "data/sbw/recipe"
+COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split()
+COMMON = {
+    "dusts/redstone": "redstone", "gems/amethyst": "amethyst_shard", "gems/lapis": "lapis_lazuli",
+    "ores/netherite_scrap": "ancient_debris", "sands": ["sand", "red_sand"],
+    "glass_blocks": ["glass", "tinted_glass", *(c + "_stained_glass" for c in COLORS)],
+    "glass_panes": ["glass_pane", *(c + "_stained_glass_pane" for c in COLORS)],
+    "dyes": [c + "_dye" for c in COLORS],
 }
 
 
+def vanilla_members(tag):
+    if tag in COMMON:
+        names = COMMON[tag]
+    else:
+        group, name = tag.split("/")
+        suffix = {"gems": "", "ingots": "_ingot", "nuggets": "_nugget",
+                  "storage_blocks": "_block", "dyes": "_dye"}[group]
+        names = name + suffix
+    return ["minecraft:" + n for n in ([names] if isinstance(names, str) else names)]
+
+
 def main():
-    RECIPE_DIR.mkdir(parents=True, exist_ok=True)
-    written = 0
-    skipped = []
-    for item_id, (pattern, key, count) in RECIPES.items():
-        if not (ITEMS_DIR / f"{item_id}.json").exists():
-            skipped.append(item_id)
-            continue
-        data = {
-            "type": "minecraft:crafting_shaped",
-            "pattern": pattern,
-            "key": key,
-            "result": {"id": f"sbw:{item_id}", "count": count},
-        }
-        (RECIPE_DIR / f"{item_id}.json").write_text(json.dumps(data, indent=2) + "\n")
-        written += 1
-    print(f"Tarifler üretildi: {written} (atlanan: {len(skipped)} -> {skipped})")
+    recipes = {}
+    stations = []
+    with zipfile.ZipFile(next(ROOT.parent.glob("superbwarfare-*.jar"))) as jar:
+        def copy_tag(tag):
+            ns, name = tag.split(":")
+            if ns == "minecraft":
+                return
+            path = f"data/{ns}/tags/item/{name}.json"
+            if ns == "superbwarfare":
+                data = load_json(EX / path)
+            elif path in jar.namelist():
+                data = json.loads(jar.read(path))
+            else:
+                data = {"values": vanilla_members(name)}
+            for value in data["values"]:
+                if isinstance(value, str) and value.startswith("#"):
+                    copy_tag(value[1:])
+            out = (f"data/sbw/tags/item/common/{name}.json" if ns == "c"
+                   else path.replace("superbwarfare/", "sbw/"))
+            write_json(CONTENT / out, renamespace(data))
+
+        def ingredient(value):
+            if isinstance(value, list):
+                return [ingredient(v) for v in value]
+            if "item" in value:
+                return renamespace(value["item"])
+            copy_tag(value["tag"])
+            return "#" + renamespace(value["tag"]).replace("c:", "sbw:common/", 1) if value["tag"].startswith("c:") else "#" + renamespace(value["tag"])
+
+        for file in sorted(EX_RECIPES.glob("*.json")):
+            data = load_json(file)
+            raw = json.dumps(data)
+            if any(f'superbwarfare:{name}"' in raw for name in EXCLUDED) or "superbwarfare:perk/" in raw:
+                continue
+            if data["type"] in ("superbwarfare:researching", "superbwarfare:vehicle_assembling"):
+                research = data["type"].endswith("researching")
+                inputs = []
+                if research:
+                    inputs = [(ingredient(data[k]), 1) for k in ("input", "base", "addition", "special") if k in data]
+                else:
+                    for spec in data["inputs"]:
+                        parts = spec.split()
+                        token = parts[-1]
+                        if token.startswith("#"):
+                            copy_tag(token[1:])
+                        inputs.append((renamespace(token).replace("#c:", "#sbw:common/"), int(parts[0]) if len(parts) == 2 else 1))
+                result = data["result"]
+                def outputs(result):
+                    if "tag" not in result:
+                        return [renamespace(result.get("item") or result["entity"])]
+                    tag = result["tag"].split(":")[1]
+                    values = load_json(EX / f"data/superbwarfare/tags/item/{tag}.json")["values"]
+                    return [item for v in values for item in outputs({"tag": v[1:]} if v.startswith("#") else {"item": v})]
+                choices = list(dict.fromkeys(outputs(result)))
+                for group in ([[item] for item in choices] if data.get("selectable") else [choices]):
+                    stations.append({"research": research, "inputs": inputs, "outputs": group,
+                                     "count": result.get("count", 1), "ticks": data.get("time", 200 if research else 0)})
+                continue
+            if data["type"] == "superbwarfare:potion_mortar_shell":
+                recipes[file.name] = {"type": "minecraft:crafting_shaped", "pattern": [" M ", "MPM", " M "],
+                                      "key": {"M": "sbw:mortar_shell", "P": "minecraft:lingering_potion"},
+                                      "result": {"id": "sbw:potion_mortar_shell", "count": 4}}
+                continue
+            if data["type"] == "superbwarfare:smoke_dye":
+                for target in ("m18_smoke_grenade", "mortar_shell_smoke"):
+                    recipes[f"smoke_dye_{target}.json"] = {"type": "minecraft:crafting_dye",
+                        "target": "sbw:" + target, "dye": "#sbw:common/dyes", "result": {"id": "sbw:" + target}}
+                copy_tag("c:dyes")
+                continue
+            if data["type"] == "superbwarfare:vehicle_reset":
+                # Portta paketlenmiş araç zaten araç türüne özgü eşya kimliğini taşır.
+                from build_vehicle_content import VEHICLES
+                for vehicle in VEHICLES.keys() - {"vehicle_assembling_table"}:
+                    recipes[f"vehicle_reset_{vehicle}.json"] = {"type": "minecraft:crafting_shapeless",
+                        "ingredients": ["sbw:vehicle_reset_kit", "sbw:" + vehicle], "result": {"id": "sbw:" + vehicle}}
+                continue
+            if not data["type"].startswith("minecraft:"):
+                continue
+            if "key" in data:
+                data["key"] = {k: ingredient(v) for k, v in data["key"].items()}
+            for key in ("ingredients", "ingredient", "base", "template", "addition"):
+                if key in data:
+                    data[key] = ingredient(data[key])
+            recipes[file.name] = renamespace(data)
+    write_json(ROOT / "mod/api/data/station_recipes.json", stations)
+    for name, data in recipes.items():
+        write_json(OUT / name, data)
+    print(f"{len(recipes)} vanilla istasyon tarifi")
 
 
 if __name__ == "__main__":

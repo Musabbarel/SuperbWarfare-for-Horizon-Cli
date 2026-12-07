@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "sbw:common_material_pack",
+    "B": "sbw:rare_material_pack",
+    "C": "sbw:epic_material_pack",
+    "D": "sbw:legendary_material_pack",
+    "E": "minecraft:nether_star"
+  },
+  "pattern": [
+    " A ",
+    "BEC",
+    " D "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:superb_material_pack"
+  }
+}

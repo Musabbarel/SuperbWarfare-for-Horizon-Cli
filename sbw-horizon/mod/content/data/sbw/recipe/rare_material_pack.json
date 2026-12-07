@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:steel_barrel",
+    "sbw:steel_action",
+    "sbw:steel_spring",
+    "sbw:steel_trigger"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:rare_material_pack"
+  }
+}

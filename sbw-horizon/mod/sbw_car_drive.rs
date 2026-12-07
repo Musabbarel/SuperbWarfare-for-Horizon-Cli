@@ -1047,6 +1047,17 @@ fn update_turret(game: &mut Game<'_>, index: usize, def: &VehicleDef, seat: usiz
     let vehicle = car.id;
     let Some(feet) = game.player.as_ref().map(|p| p.position) else { return };
     let armed_mask = def.seats.iter().enumerate().fold(0u16, |m, (i, s)| m | (u16::from(!s.weapons.is_empty()) << i));
+    let ammo_item = selected.map_or("", |(_, w)| {
+        if matches!(w.kind, horizon_client::mobs::sbw_vehicle_weapon::WeaponKind::Gun) {
+            "sbw:heavy_ammo"
+        } else if matches!(w.kind, horizon_client::mobs::sbw_vehicle_weapon::WeaponKind::WireMissile) {
+            "sbw:javelin_missile"
+        } else {
+            w.ammo.get(ammo_idx).map_or("", |a| a.item)
+        }
+    });
+    let vehicle_creative_box = super::sbw_car_inventory::has_creative_box(game, vehicle);
+    let vehicle_ammo_count = super::sbw_car_inventory::count_item(game, vehicle, ammo_item);
     let feed = VehicleFeed {
         stamp_ms: 0,
         uuid,
@@ -1076,6 +1087,8 @@ fn update_turret(game: &mut Game<'_>, index: usize, def: &VehicleDef, seat: usiz
         is_drone: def.id == "sbw:drone",
         hover_locked: hover_locked(vehicle),
         camera_drone: camera,
+        vehicle_creative_box,
+        vehicle_ammo_count,
     };
     sbw_world::set_feed(feed);
 }

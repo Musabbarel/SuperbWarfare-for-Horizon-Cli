@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:string",
+    "b": "#sbw:common/plates/steel"
+  },
+  "pattern": [
+    "aba"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:armor_plate"
+  }
+}

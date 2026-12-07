@@ -1,17 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "GCG",
-    " I "
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder",
-    "C": "minecraft:coal"
+    "a": "minecraft:tripwire_hook",
+    "b": "#sbw:common/nuggets/iron",
+    "c": "minecraft:wheat",
+    "d": "minecraft:gunpowder"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    "bdb"
+  ],
   "result": {
-    "id": "sbw:m18_smoke_grenade",
-    "count": 2
+    "count": 2,
+    "id": "sbw:m18_smoke_grenade"
   }
 }

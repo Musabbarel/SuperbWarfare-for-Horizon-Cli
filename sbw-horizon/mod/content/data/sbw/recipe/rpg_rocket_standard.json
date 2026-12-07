@@ -1,17 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "ITI",
-    " G "
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:fusee",
+    "b": "minecraft:iron_ingot",
+    "c": "#sbw:common/plates/copper",
+    "d": "sbw:grain",
+    "e": "minecraft:gunpowder"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    "ede"
+  ],
   "result": {
-    "id": "sbw:rpg_rocket_standard",
-    "count": 2
+    "count": 2,
+    "id": "sbw:rpg_rocket_standard"
   }
 }

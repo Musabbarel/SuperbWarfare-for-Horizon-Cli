@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:fusee",
+    "b": "#sbw:common/ingots/steel",
+    "c": "minecraft:wheat",
+    "d": "sbw:grain"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:mortar_shell_smoke"
+  }
+}

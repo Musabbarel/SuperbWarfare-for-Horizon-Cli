@@ -1,18 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " C ",
-    "GTG",
-    " I "
-  ],
+  "category": "equipment",
   "key": {
-    "C": "minecraft:copper_ingot",
-    "G": "minecraft:gunpowder",
-    "T": "minecraft:tnt",
-    "I": "minecraft:iron_ingot"
+    "a": "sbw:fusee",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:high_energy_explosives",
+    "d": "sbw:primer"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:grenade_40mm",
-    "count": 4
+    "count": 6,
+    "id": "sbw:grenade_40mm"
   }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/gold",
+    "b": "minecraft:observer",
+    "c": "minecraft:note_block",
+    "d": "#sbw:common/ingots/iron"
+  },
+  "pattern": [
+    "aba",
+    "aca",
+    "ada"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:vehicle_damage_analyzer"
+  }
+}

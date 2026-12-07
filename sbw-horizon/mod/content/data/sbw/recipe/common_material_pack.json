@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:iron_barrel",
+    "sbw:iron_action",
+    "sbw:iron_spring",
+    "sbw:iron_trigger"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:common_material_pack"
+  }
+}

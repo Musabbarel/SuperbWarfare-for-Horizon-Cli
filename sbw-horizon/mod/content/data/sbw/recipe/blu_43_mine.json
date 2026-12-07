@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:stone_pressure_plate",
+    "b": "sbw:high_energy_explosives",
+    "c": "#sbw:common/plates/plastic"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "c"
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:blu_43_mine"
+  }
+}

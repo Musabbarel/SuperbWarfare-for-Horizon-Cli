@@ -5,6 +5,9 @@ fn sbw_car_place(
     face: [i32; 3],
     claimed: &mut bool,
 ) {
+    if stack.item.as_ref() == "sbw:vehicle_assembling_table" {
+        return;
+    }
     if horizon_client::mobs::sbw_vehicle_defs::vehicle(stack.item.as_ref()).is_some() {
         game.sbw_place_car(position, face);
         *claimed = true;

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:target",
+    "b": "#sbw:common/plates/steel",
+    "c": "minecraft:armor_stand"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "c"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:target_deployer"
+  }
+}

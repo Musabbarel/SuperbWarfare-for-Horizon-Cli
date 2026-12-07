@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/nuggets/gold",
+    "b": "#sbw:common/dusts/redstone",
+    "c": "#sbw:common/nuggets/iron"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "c"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:cell"
+  }
+}

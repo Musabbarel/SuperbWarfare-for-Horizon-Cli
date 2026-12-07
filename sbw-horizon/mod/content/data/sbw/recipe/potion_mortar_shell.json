@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "MPM",
+    " M "
+  ],
+  "key": {
+    "M": "sbw:mortar_shell",
+    "P": "minecraft:lingering_potion"
+  },
+  "result": {
+    "id": "sbw:potion_mortar_shell",
+    "count": 4
+  }
+}

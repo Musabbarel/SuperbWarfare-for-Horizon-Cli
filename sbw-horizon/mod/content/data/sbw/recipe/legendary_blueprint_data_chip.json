@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/glass_blocks",
+    "b": "sbw:data_chip_substrate",
+    "c": "minecraft:netherite_scrap",
+    "d": "#sbw:common/nuggets/gold"
+  },
+  "pattern": [
+    " a ",
+    "cbc",
+    " d "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:legendary_blueprint_data_chip"
+  }
+}

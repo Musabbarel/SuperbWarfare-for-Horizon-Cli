@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:tnt",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:fusee",
+    "d": "sbw:high_energy_explosives"
+  },
+  "pattern": [
+    " c ",
+    "dad",
+    " b "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:medium_aerial_bomb"
+  }
+}

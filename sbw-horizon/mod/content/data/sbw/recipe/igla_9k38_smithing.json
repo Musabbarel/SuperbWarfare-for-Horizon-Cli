@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "sbw:ancient_cpu",
+  "base": "sbw:epic_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:igla_9k38"
+  },
+  "template": "sbw:igla_9k38_blueprint"
+}

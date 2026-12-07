@@ -37,8 +37,8 @@ const QUERY_BASE: u64 = 0x5345_4E53_0000_0000;
 enum Job {
     Scout,
     Jammer,
-    /// Hedef havada durma noktası; varınca ışık bloğu (konum) yakılır.
-    Light { dest: Vec3, lit: Option<[i32; 3]>, until: u64 },
+    /// Hedef havada durma noktası; varınca 4 ışık bloğu (4x ışık kümesi) yakılır.
+    Light { dest: Vec3, lit: Option<[[i32; 3]; 4]>, until: u64 },
 }
 
 struct SensorDrone {
@@ -108,20 +108,22 @@ impl Sensors {
         }
     }
 
-    /// Işık dronları: 6 dron hedefin çevresine (2x3 ızgara, 6 blok aralık) gider; zeminden 6 blok yukarıda durur.
+    /// Işık dronları: 20 dron hedefin çevresine (4x5 ızgara, 8 blok aralık) gider; zeminden 6 blok yukarıda durur.
     pub fn launch_lights(&mut self, host: &dyn Host, dimension: &str, vehicle: u32, from: Vec3, target: Vec3, look: Vec3, speed: f64) {
         let (fx, fz) = {
             let l = (look.x * look.x + look.z * look.z).sqrt().max(1e-6);
             (look.x / l, look.z / l)
         };
         let (rx, rz) = (-fz, fx);
-        for (a, b) in [(-6.0, -3.0), (0.0, -3.0), (6.0, -3.0), (-6.0, 3.0), (0.0, 3.0), (6.0, 3.0)] {
-            let (x, z) = (target.x + rx * a + fx * b, target.z + rz * a + fz * b);
-            let ground = ground_y(host, x, target.y + 12.0, z).unwrap_or(target.y);
-            let dest = Vec3::new(x, ground + 6.0, z);
-            let to = dest - from;
-            let dir = if to.length() > 1e-6 { to.normalize() } else { Vec3::new(0.0, 1.0, 0.0) };
-            self.spawn(dimension, vehicle, from, dir, speed, Job::Light { dest, lit: None, until: 0 });
+        for b in [-12.0, -4.0, 4.0, 12.0] {
+            for a in [-16.0, -8.0, 0.0, 8.0, 16.0] {
+                let (x, z) = (target.x + rx * a + fx * b, target.z + rz * a + fz * b);
+                let ground = ground_y(host, x, target.y + 12.0, z).unwrap_or(target.y);
+                let dest = Vec3::new(x, ground + 6.0, z);
+                let to = dest - from;
+                let dir = if to.length() > 1e-6 { to.normalize() } else { Vec3::new(0.0, 1.0, 0.0) };
+                self.spawn(dimension, vehicle, from, dir, speed, Job::Light { dest, lit: None, until: 0 });
+            }
         }
     }
 
@@ -172,17 +174,27 @@ impl Sensors {
                         let to = *dest - d.pos;
                         if to.length() <= d.speed {
                             d.pos = *dest;
-                            let cell = [dest.x.floor() as i32, dest.y.floor() as i32, dest.z.floor() as i32];
-                            wb::queue_light(dimension, cell, true);
-                            *lit = Some(cell);
+                            let (cx, cy, cz) = (dest.x.floor() as i32, dest.y.floor() as i32, dest.z.floor() as i32);
+                            let cells = [
+                                [cx + 3, cy - 2, cz],
+                                [cx - 3, cy - 2, cz],
+                                [cx, cy - 2, cz + 3],
+                                [cx, cy - 2, cz - 3],
+                            ];
+                            for cell in cells {
+                                wb::queue_light(dimension, cell, true);
+                            }
+                            *lit = Some(cells);
                             *until = now + LIGHT_TICKS;
                         } else {
                             d.pos = d.pos + to.normalize() * d.speed;
                         }
                         true
                     } else if now >= *until {
-                        if let Some(cell) = lit {
-                            wb::queue_light(dimension, *cell, false);
+                        if let Some(cells) = lit {
+                            for cell in *cells {
+                                wb::queue_light(dimension, cell, false);
+                            }
                         }
                         false
                     } else {

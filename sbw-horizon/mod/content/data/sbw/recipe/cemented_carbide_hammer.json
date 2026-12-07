@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "#sbw:storage_blocks/cemented_carbide",
+    "c": "minecraft:stick"
+  },
+  "pattern": [
+    "aba",
+    " c ",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:cemented_carbide_hammer"
+  }
+}

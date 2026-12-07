@@ -52,11 +52,17 @@ impl Mod {
                         wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
                             snap.entities
                                 .iter()
+                                // Keşfedilenler radar menzili (300 blok) içinde, duvar arkasında da; diğerleri yalnız
+                                // 96 blok içinde ve görüş çizgisindeyse (sorgu kutusu radarınkiyle 300 bloğu kapsar).
                                 .filter(|e| {
-                                    let c = sensors::center(e);
-                                    near([c.x, c.y, c.z], f.eye, 96.0 * 96.0)
-                                        && !own(e)
-                                        && (sens.is_discovered(f.vehicle, e.entity_id, now) || sensors::visible(&*host, eye, e))
+                                    let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
+                                    if own(e) {
+                                        return false;
+                                    }
+                                    if sens.is_discovered(f.vehicle, e.entity_id, now) {
+                                        return near(c, f.vehicle_pos, RADAR_RANGE * RADAR_RANGE);
+                                    }
+                                    near(c, f.eye, 96.0 * 96.0) && sensors::visible(&*host, eye, e)
                                 })
                                 .map(|e| (e.min, e.max))
                                 .collect()

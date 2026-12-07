@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:ingots/cemented_carbide",
+  "base": "sbw:epic_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:vector"
+  },
+  "template": "sbw:vector_blueprint"
+}

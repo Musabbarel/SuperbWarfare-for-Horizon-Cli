@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "#sbw:ingots/cemented_carbide",
+    "B": "minecraft:tripwire_hook"
+  },
+  "pattern": [
+    "BA",
+    " A"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:cemented_carbide_trigger"
+  }
+}

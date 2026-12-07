@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/lead",
+    "b": "#sbw:common/ingots/steel",
+    "c": "minecraft:gunpowder",
+    "d": "sbw:primer"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 6,
+    "id": "sbw:medium_shell_gs"
+  }
+}

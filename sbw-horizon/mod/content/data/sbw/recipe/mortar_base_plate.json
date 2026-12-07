@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/plates/steel",
+    "b": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "b",
+    "a"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:mortar_base_plate"
+  }
+}

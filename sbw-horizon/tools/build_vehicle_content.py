@@ -374,7 +374,7 @@ VEHICLES = {
         "geo": "geo/drone.geo.json",
         "texture": "textures/entity/drone.png",
         "icon": "textures/item/drone.png",
-        "parts": {},
+        "parts": {"wingFL": "wing_fl", "wingFR": "wing_fr", "wingBR": "wing_br", "wingBL": "wing_bl"},
         "hide": ("senpai",),
         "sounds": ("drone_engine", "yx_100_swarm_drone_release"),
     },
@@ -607,20 +607,21 @@ def build_vehicle(vehicle_id, spec):
     print(f"{vehicle_id} pivotlar (model px): {pivots}")
     copy_asset(tex_rel, ASSETS / f"textures/item/{vehicle_id}_model.png")
 
-    write_json(ASSETS / f"models/item/{vehicle_id}.json", {
-        "parent": "minecraft:item/generated",
-        "textures": {"layer0": f"sbw:item/{vehicle_id}"},
-    })
-    copy_asset(icon_rel, ASSETS / f"textures/item/{vehicle_id}.png")
-    write_json(ASSETS / f"items/{vehicle_id}.json", {
-        "model": {
-            "type": "minecraft:select",
-            "property": "minecraft:display_context",
-            "cases": [{"when": "none", "model": item_model(f"{vehicle_id}_3d")}],
-            "fallback": item_model(vehicle_id),
-        },
-    })
-    write_json(DATA / f"item/{vehicle_id}.json", {"template": "minecraft:stick", "max_stack_size": 1})
+    if vehicle_id != "vehicle_assembling_table":
+        write_json(ASSETS / f"models/item/{vehicle_id}.json", {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"sbw:item/{vehicle_id}"},
+        })
+        copy_asset(icon_rel, ASSETS / f"textures/item/{vehicle_id}.png")
+        write_json(ASSETS / f"items/{vehicle_id}.json", {
+            "model": {
+                "type": "minecraft:select",
+                "property": "minecraft:display_context",
+                "cases": [{"when": "none", "model": item_model(f"{vehicle_id}_3d")}],
+                "fallback": item_model(vehicle_id),
+            },
+        })
+        write_json(DATA / f"item/{vehicle_id}.json", {"template": "minecraft:stick", "max_stack_size": 1})
     write_json(DATA / f"entity_type/{vehicle_id}.json", {
         "template": "minecraft:wandering_trader",
         "attributes": {"minecraft:max_health": health},

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/gems/diamond",
+    "b": "#sbw:common/storage_blocks/diamond",
+    "c": "minecraft:stick"
+  },
+  "pattern": [
+    "aba",
+    " c ",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:diamond_hammer"
+  }
+}

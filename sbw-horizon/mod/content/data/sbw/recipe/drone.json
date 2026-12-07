@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "sbw:propeller",
+    "b": "sbw:motor",
+    "c": "#sbw:common/plates/plastic",
+    "e": "sbw:cell"
+  },
+  "pattern": [
+    "a a",
+    "bcb",
+    " e "
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:drone"
+  }
+}

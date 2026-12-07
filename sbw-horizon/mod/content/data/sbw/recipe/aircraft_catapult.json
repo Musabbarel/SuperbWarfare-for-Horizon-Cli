@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:powered_rail",
+    "b": "#sbw:common/storage_blocks/redstone",
+    "c": "#sbw:common/ingots/copper",
+    "d": "#sbw:common/ingots/iron"
+  },
+  "pattern": [
+    "aaa",
+    "cbc",
+    "ddd"
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:aircraft_catapult"
+  }
+}

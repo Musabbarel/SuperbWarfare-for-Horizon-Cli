@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:fusee",
+    "b": "#sbw:common/ingots/copper",
+    "c": "minecraft:gunpowder",
+    "d": "sbw:primer"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:medium_shell_aa"
+  }
+}

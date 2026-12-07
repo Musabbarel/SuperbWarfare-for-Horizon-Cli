@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:string",
+    "b": "#minecraft:wool_carpets",
+    "c": "minecraft:golden_apple"
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:medical_kit"
+  }
+}

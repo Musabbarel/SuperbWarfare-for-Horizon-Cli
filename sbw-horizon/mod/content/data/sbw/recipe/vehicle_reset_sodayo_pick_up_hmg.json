@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "sbw:vehicle_reset_kit",
+    "sbw:sodayo_pick_up_hmg"
+  ],
+  "result": {
+    "id": "sbw:sodayo_pick_up_hmg"
+  }
+}

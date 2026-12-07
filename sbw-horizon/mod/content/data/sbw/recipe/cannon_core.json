@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "minecraft:dispenser",
+    "c": "sbw:cemented_carbide_action",
+    "d": "minecraft:piston"
+  },
+  "pattern": [
+    "aaa",
+    "bcd",
+    "aaa"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:cannon_core"
+  }
+}

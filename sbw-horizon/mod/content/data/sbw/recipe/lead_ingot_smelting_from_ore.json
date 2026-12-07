@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": [
+    "sbw:galena_ore",
+    "sbw:deepslate_galena_ore"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:lead_ingot"
+  }
+}

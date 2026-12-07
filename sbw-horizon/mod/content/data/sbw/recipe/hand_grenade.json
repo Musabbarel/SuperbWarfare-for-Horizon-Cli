@@ -1,16 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "IGI",
-    " I "
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder"
+    "a": "minecraft:tripwire_hook",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:high_energy_explosives"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    "bcb"
+  ],
   "result": {
-    "id": "sbw:hand_grenade",
-    "count": 2
+    "count": 4,
+    "id": "sbw:hand_grenade"
   }
 }

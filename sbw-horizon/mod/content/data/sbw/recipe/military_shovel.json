@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:ingots/cemented_carbide"
+  },
+  "pattern": [
+    " aa",
+    " ba",
+    "a  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:military_shovel"
+  }
+}

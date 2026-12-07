@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:fusee",
+    "b": "minecraft:copper_ingot",
+    "c": "sbw:high_energy_explosives",
+    "d": "sbw:grain"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:small_rocket"
+  }
+}

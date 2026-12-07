@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:lapis_lazuli",
+    "B": "minecraft:paper",
+    "C": "sbw:m_60_blueprint"
+  },
+  "pattern": [
+    "ABA",
+    "ACA",
+    "AAA"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:m_60_blueprint"
+  }
+}

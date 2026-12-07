@@ -15,8 +15,8 @@ Resmi olmayan, ticari olmayan hayran portu. Modeller, dokular ve sesler orijinal
 
 ## Linux / macOS (otomatik)
 ```bash
-unzip sbw-horizon-0.1.0.zip
-cd sbw-horizon-0.1.0
+unzip sbw-horizon-0.2.0.zip
+cd sbw-horizon-0.2.0
 ./install.sh            # ya da: bash install.sh — "sbw" adlı instance oluşturur ve kurar
 # ya da: ./install.sh "Benim Instance" -y
 horizon-launcher play --instance sbw

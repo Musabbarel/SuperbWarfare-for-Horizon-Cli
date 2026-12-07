@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:medium_aerial_bomb",
+    "sbw:medium_aerial_bomb"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:large_aerial_bomb"
+  }
+}

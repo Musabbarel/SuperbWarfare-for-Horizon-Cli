@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/copper",
+    "b": "sbw:grain",
+    "c": "#sbw:common/ingots/iron",
+    "d": "minecraft:firework_rocket"
+  },
+  "pattern": [
+    "aba",
+    "cbc",
+    " d "
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:missile_engine"
+  }
+}

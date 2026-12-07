@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/dusts/redstone",
+    "b": "#sbw:common/plates/copper",
+    "c": "#sbw:common/glass_panes",
+    "d": "#sbw:common/ingots/iron"
+  },
+  "pattern": [
+    " b ",
+    "cac",
+    " d "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:battery"
+  }
+}

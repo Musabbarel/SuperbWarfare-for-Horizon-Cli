@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "sbw:block/charging_station_bottom",
+    "east": "sbw:block/charging_station_side",
+    "north": "sbw:block/charging_station_front",
+    "particle": "sbw:block/charging_station_front",
+    "south": "sbw:block/charging_station_side",
+    "up": "sbw:block/charging_station_top",
+    "west": "sbw:block/charging_station_side"
+  }
+}

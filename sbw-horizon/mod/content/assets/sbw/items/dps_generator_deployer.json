@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sbw:item/dps_generator_deployer"
+  }
+}

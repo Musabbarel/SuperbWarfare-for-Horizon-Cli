@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#sbw:common/ingots/tungsten",
+    "#sbw:hammer"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:tungsten_powder"
+  }
+}

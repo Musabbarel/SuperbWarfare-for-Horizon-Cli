@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/plates/copper",
+    "b": "#sbw:common/ingots/iron",
+    "c": "minecraft:blast_furnace",
+    "d": "sbw:cell"
+  },
+  "pattern": [
+    "ada",
+    "dcd",
+    "aba"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:charging_station"
+  }
+}

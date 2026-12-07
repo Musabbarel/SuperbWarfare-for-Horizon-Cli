@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "sbw:medium_anti_air_missile",
+    "sbw:medium_anti_air_missile"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:large_anti_air_missile"
+  }
+}

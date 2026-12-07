@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "sbw:mortar_barrel",
+    "b": "sbw:mortar_bipod",
+    "c": "sbw:mortar_base_plate"
+  },
+  "pattern": [
+    "a ",
+    "bc"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:mortar_deployer"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/iron",
+    "b": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "  a",
+    " a ",
+    "ab "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:t_baton"
+  }
+}

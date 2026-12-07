@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    [
+      "#sbw:common/dusts/tungsten",
+      "#sbw:common/dusts/scheelite"
+    ],
+    "#sbw:common/dusts/iron",
+    [
+      "#sbw:common/dusts/coal_coke",
+      "#sbw:common/dusts/coal"
+    ]
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:raw_cemented_carbide_powder"
+  }
+}

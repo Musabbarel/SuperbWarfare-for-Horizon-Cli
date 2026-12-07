@@ -1,0 +1,6 @@
+{
+  "parent": "sbw:item/container",
+  "textures": {
+    "particle": "minecraft:block/orange_terracotta"
+  }
+}

@@ -3,7 +3,7 @@
 # (docs/native-mods.md "Trait mods (draft)", crates/cargo-horizon-mod/template/native/horizon-mixin.toml)
 [mod]
 id = "sbw"          # horizon-native.json `id`, mixins/<id>/ ve content horizon-mod.toml `id` ile AYNI olmali
-version = "0.1.0"
+version = "0.2.0"
 
 # PINLI (14-hasar-mixin.md): sbw_world.rs Game'in ic API'lerini (mobs, lan, as_guest, hurt_player_from...)
 # kullanir; bunlar hook sozlesmesi degil, her commit'te degisebilir (docs/native-mods.md:3584-3586).
@@ -385,4 +385,34 @@ kind = "HEAD"
 helper = "sbw_server_stop.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "potion_shell_recipe"
+target = "horizon_client_lib::crafting::Recipes::assemble_if_matches"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_potion_shell_recipe.rs"
+bindings = [
+  { name = "input", ty = "&crate::crafting::Input<'_>", value = "input" },
+  { name = "recipe", ty = "&crate::crafting::Recipe", value = "recipe" },
+]
+
+[[module]]
+id = "machines"
+file = "crates/horizon-client/src/game.rs"
+name = "sbw_machines"
+source = "sbw_machines.rs"
+visibility = "pub(crate)"
+
+[[injection]]
+id = "machine_tick"
+hook = "block_entity_tick"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_machine_tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "pos", ty = "[i32; 3]", value = "pos" },
+  { name = "entity", ty = "&mut horizon_client::containers::ModBlockEntity", value = "entity" },
 ]

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:common/nuggets/iron",
+    "c": "minecraft:stick"
+  },
+  "pattern": [
+    "  a",
+    "cb ",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:defuser"
+  }
+}

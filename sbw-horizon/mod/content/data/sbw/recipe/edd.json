@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "sbw:laser_unit",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:high_energy_explosives",
+    "d": "#minecraft:planks"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 4,
+    "id": "sbw:edd"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/plates/copper",
+    "b": "minecraft:gunpowder",
+    "c": "sbw:primer"
+  },
+  "pattern": [
+    "aba",
+    "aba",
+    " c "
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:grain"
+  }
+}

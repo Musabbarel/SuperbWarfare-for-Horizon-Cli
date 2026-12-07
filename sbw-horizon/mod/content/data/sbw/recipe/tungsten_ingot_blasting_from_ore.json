@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 4.0,
+  "ingredient": [
+    "sbw:scheelite_ore",
+    "sbw:deepslate_scheelite_ore"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:tungsten_ingot"
+  }
+}

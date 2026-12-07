@@ -145,7 +145,10 @@ pub fn step_plane(mut s: PlaneState, inp: PlaneInput, p: &PlaneParams) -> PlaneS
     s.throttle = (s.throttle + inp.throttle_delta * 0.032).clamp(0.0, 1.0);
     let target_speed = s.throttle * p.max_speed;
     let accel_rate = if target_speed > s.speed { p.thrust_accel } else { p.air_drag * 1.4 };
-    s.speed = (s.speed + (target_speed - s.speed).clamp(-accel_rate, accel_rate)).clamp(0.0, p.max_speed);
+    // Dalış/tırmanış enerji değişimi: burun aşağıda hız kazanır, yukarıda hız kaybeder.
+    let energy_delta = if inp.on_ground { 0.0 } else { -s.pitch_deg.to_radians().sin() * p.gravity * 0.45 };
+    s.speed = (s.speed + (target_speed - s.speed).clamp(-accel_rate, accel_rate) + energy_delta)
+        .clamp(0.0, p.max_speed * 1.15);
 
     let authority = (s.speed / p.stall_speed.max(0.05)).clamp(0.0, 1.15);
     let pitch_in = inp.pitch.clamp(-1.0, 1.0);
@@ -173,6 +176,11 @@ pub fn step_plane(mut s: PlaneState, inp: PlaneInput, p: &PlaneParams) -> PlaneS
         } else {
             // Giriş bırakılınca burun çok hafif ufka dengelenir.
             s.pitch_deg *= 0.97;
+        }
+        // Stall kurtarma: havada hız stall eşiğinin altındaysa burun kendiliğinden aşağı iner.
+        if s.speed < p.stall_speed * 0.85 {
+            let deficit = (1.0 - s.speed / (p.stall_speed * 0.85).max(0.01)).clamp(0.0, 1.0);
+            s.pitch_deg = (s.pitch_deg - deficit * 1.8).clamp(-60.0, 60.0);
         }
         // Yatışla yumuşak koordineli dönüş (bank-to-turn) + dümen.
         let bank_turn = (s.roll_deg / 45.0) * 1.45 * authority.min(1.0);

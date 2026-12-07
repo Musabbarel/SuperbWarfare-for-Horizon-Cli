@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:common/ingots/copper",
+    "c": "sbw:high_energy_explosives",
+    "d": "sbw:primer"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "count": 8,
+    "id": "sbw:small_shell_he"
+  }
+}

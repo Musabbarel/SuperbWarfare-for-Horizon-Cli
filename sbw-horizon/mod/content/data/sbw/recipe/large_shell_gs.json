@@ -1,17 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " C ",
-    "IGI",
-    "GGG"
-  ],
+  "category": "equipment",
   "key": {
-    "C": "minecraft:copper_ingot",
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder"
+    "a": "sbw:gs_head",
+    "b": "sbw:grain"
   },
+  "pattern": [
+    "a",
+    "b"
+  ],
   "result": {
-    "id": "sbw:large_shell_gs",
-    "count": 2
+    "count": 1,
+    "id": "sbw:large_shell_gs"
   }
 }

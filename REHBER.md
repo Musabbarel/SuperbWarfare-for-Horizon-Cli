@@ -99,7 +99,9 @@ Bütün mod tuşları **Ayarlar > Modlar > Superb Warfare** sayfasından değiş
 - **Radar (sağ üst, 300 blok):** sarı = havada, kırmızı = keşfedilmiş, turuncu = araç, mavi = oyuncu, küçük yeşil = yerdeki canlı. Yer altındakiler görünmez.
 - **Yön göstergesi (sol alt):** gövde yukarı sabit; sarı çizgi silah/taret, mavi çizgi bakış, K kuzey.
 - **Termal / gece görüşü:** yalnız görüş çizgisindeki ya da keşfedilmiş canlılar çerçevelenir. X kilidi, kilitli füzeler ve sürü dron hedefi de aynı kurala uyar.
-- **Sürü dron (N ile tür):** Saldırı sürüsü; Kaşif (1000 blok, 300 blok genişlikte tarar, keşif 15 sn); 360 Radar (8 yön, dolum 8 kat); Jammer (yolundaki araçların kilit/termal/radarını 1 dk bastırır); Işık (6 dron baktığın yeri 2,5 dk aydınlatır); Kamera (WASD ile uçan silahsız dron, sağ tık / Shift ile araca dön).
+- **Araç Zırh Seviyeleri ve Deliş:** Taşıyıcı/hafif araçlar **Düşük**, hava savunma/ZMA/uçak/helikopter/obüsler **Orta**, tanklar **Yüksek** zırha sahiptir. Zayıf mühimmat yalnız Düşük, Orta mühimmat Orta ve altını, Güçlü mühimmat Yüksek zırhı deler (AP füzeler az, APFSDS orta hasar verir; delmeyen mermi 0 hasar verir).
+- **Kilitlenme Uyarısı ve Flare (`V`):** Bir araç veya piyade senin aracına kilitlenirken/füze uçarken uyarı sesi çalar. Hava aracında `V` tuşu 8 fişekli flare salvosu bırakır (bekleme 1 sn); o basışta üzerine kilitli her füzenin sapıp flare'e gitmesi için toplam **%35 şans** vardır.
+- **Sürü dron (N ile tür; tank komutanı, ZMA, obüs ve AH-6 / Mi-28 helikopterlerinin 2. koltuklarında):** Saldırı sürüsü; Kaşif (1000 blok, 300 blok genişlikte tarar, keşif 15 sn); 360 Radar (8 yön, dolum 8 kat); Jammer (yolundaki araçların kilit/termal/radarını 1 dk bastırır); **Işık (20 dron baktığın alana 4x5 ızgara halinde gidip her biri 4'lü ışık bloğu kümesiyle 4x aydınlatma sağlar, 2,5 dk sürer)**; Kamera (WASD ile uçan silahsız dron, sağ tık / Shift ile araca dön).
 - **Yakıt ve mühimmat:** Araçlar yakıt harcar, araç silahları envanterdeki mermiyi kullanır. Creative modda ya da Creative mermi kutusu envanterdeyken sınırsız.
 
 ## 5. Bilinen sınırlar

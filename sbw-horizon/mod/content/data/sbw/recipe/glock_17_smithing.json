@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:common/plates/plastic",
+  "base": "sbw:common_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:glock_17"
+  },
+  "template": "sbw:glock_17_blueprint"
+}

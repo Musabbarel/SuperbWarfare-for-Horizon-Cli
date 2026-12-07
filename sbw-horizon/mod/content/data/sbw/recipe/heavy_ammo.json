@@ -1,17 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " I ",
-    "IGI",
-    "CCC"
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder",
-    "C": "minecraft:copper_ingot"
+    "a": "#sbw:common/ingots/steel",
+    "b": "#sbw:common/ingots/copper",
+    "c": "minecraft:gunpowder",
+    "d": "sbw:primer"
   },
+  "pattern": [
+    " a ",
+    "bcb",
+    " d "
+  ],
   "result": {
-    "id": "sbw:heavy_ammo",
-    "count": 8
+    "count": 12,
+    "id": "sbw:heavy_ammo"
   }
 }

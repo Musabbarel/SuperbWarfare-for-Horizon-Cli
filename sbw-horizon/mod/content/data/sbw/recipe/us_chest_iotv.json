@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "#sbw:common/sands",
+    "c": "sbw:cemented_carbide_ingot"
+  },
+  "pattern": [
+    "aba",
+    "aca",
+    "aaa"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:us_chest_iotv"
+  }
+}

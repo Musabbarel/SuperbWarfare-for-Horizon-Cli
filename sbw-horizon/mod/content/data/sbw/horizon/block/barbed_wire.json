@@ -1,0 +1,26 @@
+{
+  "template": "minecraft:cobweb",
+  "item": true,
+  "properties": {
+    "hardness": 3.0,
+    "sounds": "minecraft:iron_bars"
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    },
+    "waterlogged": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "facing": "north",
+    "waterlogged": "false"
+  }
+}

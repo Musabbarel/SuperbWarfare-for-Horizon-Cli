@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:iron_ingot",
+    "b": "sbw:battery",
+    "c": "minecraft:cartography_table",
+    "d": "#sbw:common/storage_blocks/redstone",
+    "e": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "aaa",
+    "dcb",
+    "eee"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:blueprint_research_table"
+  }
+}

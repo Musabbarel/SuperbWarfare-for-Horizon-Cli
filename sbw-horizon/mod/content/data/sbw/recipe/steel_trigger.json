@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "#sbw:common/ingots/steel",
+    "B": "minecraft:tripwire_hook"
+  },
+  "pattern": [
+    "BA",
+    " A"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:steel_trigger"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:ingots/cemented_carbide",
+    "b": "minecraft:stick"
+  },
+  "pattern": [
+    "aa",
+    "ab",
+    " b"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:cemented_carbide_axe"
+  }
+}

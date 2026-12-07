@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sbw:vehicle_key"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:vehicle_key"
+  }
+}

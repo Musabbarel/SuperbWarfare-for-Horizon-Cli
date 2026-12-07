@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "III",
-    "IWI",
-    "III"
-  ],
+  "category": "equipment",
   "key": {
-    "I": "minecraft:iron_ingot",
-    "W": "minecraft:chest"
+    "a": "#sbw:common/ingots/iron",
+    "b": "#sbw:common/dyes/green"
   },
+  "pattern": [
+    "aba",
+    "aaa"
+  ],
   "result": {
-    "id": "sbw:ammo_box",
-    "count": 1
+    "count": 1,
+    "id": "sbw:ammo_box"
   }
 }

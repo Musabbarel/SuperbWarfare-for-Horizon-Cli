@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:iron_ingot",
+    "b": "sbw:steel_barrel",
+    "c": "minecraft:flint_and_steel",
+    "d": "sbw:motor",
+    "e": "minecraft:lava_bucket",
+    "f": "sbw:battery",
+    "g": "sbw:steel_trigger"
+  },
+  "pattern": [
+    " aa",
+    "bcd",
+    "efg"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:repair_tool"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "b": "minecraft:diamond",
+    "c": "minecraft:redstone",
+    "d": "#sbw:common/ingots/steel",
+    "e": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "eae",
+    "dbd",
+    "dcd"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:laser_unit"
+  }
+}

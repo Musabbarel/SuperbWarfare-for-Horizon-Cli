@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/ingots/steel",
+    "b": "sbw:wheel"
+  },
+  "pattern": [
+    "aaa",
+    "b b",
+    "aaa"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:track"
+  }
+}

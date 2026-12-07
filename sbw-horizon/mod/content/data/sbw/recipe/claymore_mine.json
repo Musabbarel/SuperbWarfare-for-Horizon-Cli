@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:tripwire_hook",
+    "b": "#sbw:common/ingots/iron",
+    "c": "sbw:high_energy_explosives",
+    "d": "minecraft:stick"
+  },
+  "pattern": [
+    " a ",
+    "bcb",
+    "d d"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:claymore_mine"
+  }
+}

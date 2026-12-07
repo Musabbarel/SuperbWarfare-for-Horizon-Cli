@@ -264,25 +264,14 @@ pub(crate) fn draw(
     let kmh = (view.speed.abs() * 72.0).round() as i32;
     let is_tank = feed.armed_seat && is_tank_weapon(feed.weapon);
 
-    // 1. Termal (1 = FLIR) veya Gece Görüşü (2 = NVG): tüm araçlar ve sabit taretlerde çalışır.
+    // 1. Termal (1 = FLIR) veya Gece Görüşü (2 = NVG): görüntü işleme `render_fx.rs` world_drawn shader'ında yapılır;
+    // burada yalnızca üst bilgi etiketi çizilir.
     if vision_mode == 1 {
-        host.fill(batch, [0.0, 0.0, w, h], 0x3C0B_1E14);
-        let mut sy = 0.0f32;
-        while sy < h {
-            host.fill(batch, [0.0, sy, w, 1.0], 0x1600_0000);
-            sy += 6.0;
-        }
         let tag = "[K] TERMAL (FLIR)  |  [K] Gece Gorusu";
         let tw = host.text_width(tag);
         host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
         host.text(batch, tag, [cx - tw * 0.5, 34.0], 0x66FF_88, true);
     } else if vision_mode == 2 {
-        host.fill(batch, [0.0, 0.0, w, h], 0x3A10_A838);
-        let mut sy = 0.0f32;
-        while sy < h {
-            host.fill(batch, [0.0, sy, w, 1.0], 0x1400_2000);
-            sy += 4.0;
-        }
         let tag = "[K] GECE GORUSU (NVG)  |  [K] Kapat";
         let tw = host.text_width(tag);
         host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
@@ -385,10 +374,28 @@ pub(crate) fn draw(
                 host.fill(batch, [cx - w * 0.5 - 4.0, cy + 22.0, w + 8.0, 12.0], 0x6000_0000);
                 host.text(batch, t, [cx - w * 0.5, cy + 24.0], 0xFF_D0_40, true);
             }
-            // Yapay ufuk merkez çizgisi (pitch kayması).
+            // Yapay ufuk + pitch merdiveni (roll açısına göre eğilir).
+            let rr = view.roll_deg.to_radians();
+            let (rc, rs) = (rr.cos(), rr.sin());
             let pitch_y = (cy + view.pitch_deg * 1.4).clamp(cy - 65.0, cy + 65.0);
-            host.fill(batch, [cx - 38.0, pitch_y, 26.0, 1.0], 0xCC55_FF66);
-            host.fill(batch, [cx + 12.0, pitch_y, 26.0, 1.0], 0xCC55_FF66);
+            for (deg_off, len) in [(0.0f32, 34.0f32), (-15.0, 18.0), (15.0, 18.0)] {
+                let oy = (pitch_y + deg_off * 1.4).clamp(cy - 70.0, cy + 70.0);
+                let col = if deg_off == 0.0 { 0xCC55_FF66 } else { 0x8855_FF66 };
+                for sign in [-1.0f32, 1.0f32] {
+                    let x0 = cx + sign * 12.0 * rc;
+                    let y0 = oy + sign * 12.0 * rs;
+                    let x1 = cx + sign * (12.0 + len) * rc;
+                    let y1 = oy + sign * (12.0 + len) * rs;
+                    line(host, batch, [x0, y0], [x1, y1], 1.1, col);
+                }
+            }
+            // Düşük hız stall uyarısı (helikopter askı kilidi hariç, yüksek irtifada hız < 18 km/h).
+            if !feed.hover_locked && !feed.is_drone && feed.altitude > 72.0 && kmh < 18 && view.pitch_deg > 10.0 {
+                let st = "STALL — BURNU İNDİR";
+                let sw2 = host.text_width(st);
+                host.fill(batch, [cx - sw2 * 0.5 - 4.0, cy - 36.0, sw2 + 8.0, 12.0], 0x9930_0000);
+                host.text(batch, st, [cx - sw2 * 0.5, cy - 34.0], 0xFF_44_44, true);
+            }
             host.fill(batch, [cx - tw * 0.5 - 4.0, h - 48.0, tw + 8.0, 12.0], 0x6000_0000);
             host.text(batch, &att_txt, [cx - tw * 0.5, h - 46.0], 0x55_FF_66, true);
         } else {

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_dye",
+  "target": "sbw:mortar_shell_smoke",
+  "dye": "#sbw:common/dyes",
+  "result": {
+    "id": "sbw:mortar_shell_smoke"
+  }
+}

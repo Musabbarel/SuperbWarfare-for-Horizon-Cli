@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:common/plates/plastic",
+  "base": "sbw:rare_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:qbz_95"
+  },
+  "template": "sbw:qbz_95_blueprint"
+}

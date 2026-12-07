@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#sbw:common/glass_blocks",
+    "b": "sbw:data_chip_substrate",
+    "c": "#sbw:ingots/cemented_carbide",
+    "d": "#sbw:common/nuggets/gold",
+    "e": "#sbw:common/gems/amethyst",
+    "f": "#sbw:common/gems/diamond"
+  },
+  "pattern": [
+    "eae",
+    "cbc",
+    "fdf"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:virtual_blueprint_data_chip"
+  }
+}

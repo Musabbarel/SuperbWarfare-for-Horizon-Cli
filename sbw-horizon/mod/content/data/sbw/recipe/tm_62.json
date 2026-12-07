@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:stone_pressure_plate",
+    "b": "sbw:high_energy_explosives",
+    "c": "minecraft:green_concrete"
+  },
+  "pattern": [
+    "cac",
+    "bbb",
+    "bbb"
+  ],
+  "result": {
+    "count": 2,
+    "id": "sbw:tm_62"
+  }
+}

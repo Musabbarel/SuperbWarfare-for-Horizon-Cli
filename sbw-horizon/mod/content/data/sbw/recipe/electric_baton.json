@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "minecraft:lightning_rod",
+    "b": "sbw:battery",
+    "c": "#sbw:common/ingots/steel"
+  },
+  "pattern": [
+    "  a",
+    " b ",
+    "c  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:electric_baton"
+  }
+}

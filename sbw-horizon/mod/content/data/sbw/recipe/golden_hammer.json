@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#sbw:common/ingots/gold",
+    "b": "#sbw:common/storage_blocks/gold",
+    "c": "minecraft:stick"
+  },
+  "pattern": [
+    "aba",
+    " c ",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:golden_hammer"
+  }
+}

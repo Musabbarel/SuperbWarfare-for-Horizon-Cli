@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:common/plates/plastic",
+  "base": "sbw:common_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:taser"
+  },
+  "template": "sbw:taser_blueprint"
+}

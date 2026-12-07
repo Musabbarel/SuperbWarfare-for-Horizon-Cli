@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "sbw:javelin_missile"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:medium_anti_ground_missile"
+  }
+}

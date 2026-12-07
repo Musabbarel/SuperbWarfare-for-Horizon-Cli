@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#sbw:ingots/cemented_carbide",
+  "base": "sbw:epic_material_pack",
+  "result": {
+    "count": 1,
+    "id": "sbw:m_60"
+  },
+  "template": "sbw:m_60_blueprint"
+}

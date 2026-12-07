@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:iron_nugget",
+    "b": "minecraft:tripwire_hook",
+    "c": "#sbw:common/plates/steel",
+    "d": "#sbw:common/dyes"
+  },
+  "pattern": [
+    " ab",
+    "cdc",
+    " c "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:skin_spray"
+  }
+}

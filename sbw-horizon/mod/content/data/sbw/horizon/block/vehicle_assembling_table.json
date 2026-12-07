@@ -1,0 +1,36 @@
+{
+  "template": "minecraft:crafting_table",
+  "item": true,
+  "properties": {
+    "hardness": 3.0,
+    "occludes": false
+  },
+  "state_properties": {
+    "block_part": {
+      "type": "enum",
+      "values": [
+        "blb",
+        "blu",
+        "brb",
+        "bru",
+        "flb",
+        "flu",
+        "frb",
+        "fru"
+      ]
+    },
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    }
+  },
+  "default_state": {
+    "block_part": "blb",
+    "facing": "north"
+  }
+}

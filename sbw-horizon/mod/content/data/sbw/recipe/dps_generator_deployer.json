@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "sbw:target_deployer",
+    "b": "sbw:large_motor",
+    "c": "sbw:charging_station"
+  },
+  "pattern": [
+    "a",
+    "b",
+    "c"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sbw:dps_generator_deployer"
+  }
+}
