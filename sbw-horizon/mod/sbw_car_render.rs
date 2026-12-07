@@ -4,12 +4,23 @@ fn sbw_car_render(
     draw: &mut crate::game::BlockEntityDraw,
     drawn: &mut bool,
 ) {
-    let Some(def) = horizon_client::mobs::sbw_vehicle_defs::vehicle(mob.kind) else {
-        return;
-    };
     if *drawn {
         return;
     }
+    // G1: Kapalı araç/tank koltuklarındaki uzak oyuncuların 3. şahıs modeli gövdeden dışarı taşmasın.
+    if mob.kind == "minecraft:player" {
+        if let Some(vid) = game.mobs.iter().find(|m| m.id == mob.id).and_then(|m| m.extra.mount)
+            && let Some(car) = game.mobs.iter().find(|m| m.id == vid)
+            && let Some(cdef) = horizon_client::mobs::sbw_vehicle_defs::vehicle(&car.kind.id)
+            && cdef.seats.iter().any(|s| s.hide_rider)
+        {
+            *drawn = true;
+        }
+        return;
+    }
+    let Some(def) = horizon_client::mobs::sbw_vehicle_defs::vehicle(mob.kind) else {
+        return;
+    };
     // 1. şahısta binilen hava aracı veya kapalı/silahlı koltuktayken kendi gövdesi görüşü kapatmasın.
     let riding_now = game.riding == Some(mob.id);
     let local_seat_now = crate::game::sbw_car_drive::local_seat();

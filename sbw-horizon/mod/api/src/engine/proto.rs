@@ -28,6 +28,7 @@ pub enum Input {
     BowDraw,
     BowRelease,
     BowCancel,
+    ToggleUnderbarrel,
 }
 
 impl Input {
@@ -43,6 +44,7 @@ impl Input {
             Input::BowDraw => vec![7],
             Input::BowRelease => vec![8],
             Input::BowCancel => vec![9],
+            Input::ToggleUnderbarrel => vec![10],
         }
     }
     /// Istemci verisi dogrulanmaz (docs): yanlis uzunluk/deger `None`.
@@ -54,10 +56,11 @@ impl Input {
             [3] => Some(Input::CycleMode),
             [4] => Some(Input::AimUp),
             [5] => Some(Input::AimDown),
-            [6, slot] if *slot < 5 => Some(Input::CycleAttachment(*slot)),
+            [6, slot] if *slot < 6 => Some(Input::CycleAttachment(*slot)),
             [7] => Some(Input::BowDraw),
             [8] => Some(Input::BowRelease),
             [9] => Some(Input::BowCancel),
+            [10] => Some(Input::ToggleUnderbarrel),
             _ => None,
         }
     }
@@ -75,6 +78,7 @@ pub const FLAG_OVERHEAT: u8 = 128;
 pub const EXTRA_ITER_LOAD: u8 = 1;
 pub const EXTRA_ITER_FINISH: u8 = 2;
 pub const EXTRA_SILENCED: u8 = 4;
+pub const EXTRA_UNDERBARREL_ON: u8 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct State {
@@ -139,18 +143,18 @@ impl State {
     }
 }
 
-pub const META_LEN: usize = 2 + 4 + 5;
+pub const META_LEN: usize = 2 + 4 + 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MetaMsg {
     pub level: u16,
     pub xp: u32,
-    pub att: [u8; 5],
+    pub att: [u8; 6],
 }
 
 impl Default for MetaMsg {
     fn default() -> Self {
-        Self { level: 1, xp: 0, att: [0; 5] }
+        Self { level: 1, xp: 0, att: [0; 6] }
     }
 }
 
@@ -159,7 +163,7 @@ impl MetaMsg {
         let mut out = [0u8; META_LEN];
         out[0..2].copy_from_slice(&self.level.to_be_bytes());
         out[2..6].copy_from_slice(&self.xp.to_be_bytes());
-        out[6..11].copy_from_slice(&self.att);
+        out[6..12].copy_from_slice(&self.att);
         out
     }
 
@@ -170,7 +174,7 @@ impl MetaMsg {
         Some(MetaMsg {
             level: u16::from_be_bytes([d[0], d[1]]),
             xp: u32::from_be_bytes([d[2], d[3], d[4], d[5]]),
-            att: [d[6], d[7], d[8], d[9], d[10]],
+            att: [d[6], d[7], d[8], d[9], d[10], d[11]],
         })
     }
 }
@@ -220,6 +224,94 @@ impl TracerMsg {
             to: [coords[3], coords[4], coords[5]],
         })
     }
+}
+
+pub const MAX_TRACER_BATCH: usize = 24;
+
+pub fn encode_tracer_batch(items: &[TracerMsg]) -> Vec<u8> {
+    let n = items.len().min(MAX_TRACER_BATCH);
+    let mut out = Vec::with_capacity(1 + n * TRACER_LEN);
+    out.push(n as u8);
+    for it in &items[..n] {
+        out.extend_from_slice(&it.encode());
+    }
+    out
+}
+
+pub fn decode_tracer_batch(d: &[u8]) -> Option<Vec<TracerMsg>> {
+    if d.len() == TRACER_LEN {
+        return Some(vec![TracerMsg::decode(d)?]);
+    }
+    let n = usize::from(*d.first()?);
+    if n > MAX_TRACER_BATCH || d.len() != 1 + n * TRACER_LEN {
+        return None;
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let s = &d[1 + i * TRACER_LEN..1 + (i + 1) * TRACER_LEN];
+        out.push(TracerMsg::decode(s)?);
+    }
+    Some(out)
+}
+
+pub const SOUND_LEN: usize = 27;
+pub const MAX_SOUND_BATCH: usize = 24;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SoundMsg {
+    pub gun_idx: u8,
+    pub pos: [f64; 3],
+    pub sound_key: u8,
+    pub silenced: bool,
+}
+
+impl SoundMsg {
+    pub fn encode(&self) -> [u8; SOUND_LEN] {
+        let mut out = [0u8; SOUND_LEN];
+        out[0] = self.gun_idx;
+        for (i, c) in self.pos.iter().enumerate() {
+            out[1 + i * 8..9 + i * 8].copy_from_slice(&c.to_be_bytes());
+        }
+        out[25] = self.sound_key;
+        out[26] = u8::from(self.silenced);
+        out
+    }
+
+    pub fn decode(d: &[u8]) -> Option<Self> {
+        if d.len() != 25 && d.len() != SOUND_LEN {
+            return None;
+        }
+        let pos = [read_f64_be(d, 1)?, read_f64_be(d, 9)?, read_f64_be(d, 17)?];
+        let sound_key = if d.len() == SOUND_LEN { d[25] } else { 0 };
+        let silenced = d.len() == SOUND_LEN && d[26] != 0;
+        Some(Self { gun_idx: d[0], pos, sound_key, silenced })
+    }
+}
+
+pub fn encode_sound_batch(items: &[SoundMsg]) -> Vec<u8> {
+    let n = items.len().min(MAX_SOUND_BATCH);
+    let mut out = Vec::with_capacity(1 + n * SOUND_LEN);
+    out.push(n as u8);
+    for it in &items[..n] {
+        out.extend_from_slice(&it.encode());
+    }
+    out
+}
+
+pub fn decode_sound_batch(d: &[u8]) -> Option<Vec<SoundMsg>> {
+    if d.len() == 25 || d.len() == SOUND_LEN {
+        return Some(vec![SoundMsg::decode(d)?]);
+    }
+    let n = usize::from(*d.first()?);
+    if n > MAX_SOUND_BATCH || d.len() != 1 + n * SOUND_LEN {
+        return None;
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let s = &d[1 + i * SOUND_LEN..1 + (i + 1) * SOUND_LEN];
+        out.push(SoundMsg::decode(s)?);
+    }
+    Some(out)
 }
 
 pub const ORDNANCE_FLAG_SMOKING: u8 = 1;

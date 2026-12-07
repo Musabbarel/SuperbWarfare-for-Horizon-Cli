@@ -368,6 +368,31 @@ impl Game<'_> {
             self.sbw_init_pierce();
         }
 
+        // 0) LAN konuklarından gelen araç envanteri açma istekleri (`sbw:vmenu`).
+        let menu_uuids: Vec<(u128, u64)> = {
+            let mut reqs = MENU_REQUESTS.lock().unwrap();
+            let mut keep = Vec::new();
+            let mut mine = Vec::new();
+            for (uuid, at) in reqs.drain(..) {
+                if pass.saturating_sub(at) > 4 {
+                    continue;
+                }
+                let in_dim = self.lan.as_ref().is_some_and(|h| {
+                    h.hub.guests.iter().any(|g| g.placed && g.loaded && g.uuid == uuid && g.dimension == dimension)
+                });
+                if in_dim {
+                    mine.push((uuid, at));
+                } else {
+                    keep.push((uuid, at));
+                }
+            }
+            *reqs = keep;
+            mine
+        };
+        for (uuid, _) in menu_uuids {
+            let _ = super::sbw_car_inventory::open_menu_for_guest(self, uuid);
+        }
+
         // 1) Bu boyutun isteklerini al (kilit kisa).
         let (mine, expired, queries, mine_exp) = {
             let mut b = lock();
@@ -867,11 +892,11 @@ impl Game<'_> {
         let from = r.from.or(attacker.map(|a| a.1));
         let amount = r.amount;
         // DOGRULANDI game/lan_mobs.rs:327 `pub(super) fn guest_hit_by<R>(&mut self, host: &mut LanHost, conn: u32, f) -> Option<R>`.
-        let hurt = self
+        let (hurt, killed_now) = self
             .guest_hit_by(&mut host, conn, |g| {
                 // DOGRULANDI game/game_mode.rs:32 `pub(super) fn spectator(&self) -> bool`.
                 if g.spectator() {
-                    return false;
+                    return (false, false);
                 }
                 // DOGRULANDI game/combat.rs:103,106 `pub(super) projectile_attacker / refuse_player_hit`.
                 g.combat.refuse_player_hit = refused;
@@ -883,14 +908,14 @@ impl Game<'_> {
                 if hurt && r.kind == HitKind::Shock {
                     g.give_player_effect("minecraft:slowness", 100, 3);
                 }
+                // DOGRULANDI creatures.rs:322,3589 `p.health.dead_or_dying()` ayni tick'te kesin olum verir (S7).
+                let dead = hurt && g.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
                 g.combat.refuse_player_hit = false;
                 g.combat.projectile_attacker = None;
-                hurt
+                (hurt, dead)
             })
-            .unwrap_or(false);
-        // DOGRULANMADI: as_guest donusunde konugun `health/dead` alanlarinin ayni tick'te guncellenip
-        // guncellenmedigi okunmadi; olum tespiti bir tick gecikebilir.
-        let killed = host.hub.guest(conn).is_some_and(|g| g.dead || g.health <= 0.0);
+            .unwrap_or((false, false));
+        let killed = killed_now || host.hub.guest(conn).is_some_and(|g| g.dead || g.health <= 0.0);
         self.lan = Some(host);
         (true, hurt, killed)
     }
@@ -1123,6 +1148,15 @@ pub fn take_hover(uuid: u128) -> bool {
 
 // --- Sunucu: kamera dronu istekleri (API ateşte yazar, sürüş tick'i okur).
 static CAMERA_REQUESTS: Map<u128, ()> = Mutex::new(None);
+static MENU_REQUESTS: Mutex<Vec<(u128, u64)>> = Mutex::new(Vec::new());
+
+/// Sunucu: oyuncu `G` tuşuyla araç envanteri istedi (`sbw:vmenu`).
+pub fn queue_vehicle_menu(uuid: u128) {
+    let mut g = MENU_REQUESTS.lock().unwrap();
+    if g.len() < 32 && !g.iter().any(|(u, _)| *u == uuid) {
+        g.push((uuid, PASS.load(Ordering::Relaxed)));
+    }
+}
 
 pub fn queue_camera_drone(uuid: u128) {
     CAMERA_REQUESTS.lock().unwrap().get_or_insert_with(Default::default).insert(uuid, ());
@@ -1182,7 +1216,7 @@ pub fn queue_light(dimension: &str, pos: [i32; 3], on: bool) {
 
 /// Modun ayarlanabilir tuşları (Ayarlar > Modlar > sbw): ad, etiket, varsayılan. Kod varsayılan adlarla yazılır;
 /// basılan tuş `canonical_key` ile varsayılana çevrilir.
-pub const MOD_KEYS: [(&str, &str, &str); 12] = [
+pub const MOD_KEYS: [(&str, &str, &str); 13] = [
     ("vehicle_inventory", "Arac envanteri", "key.keyboard.g"),
     ("hover_lock", "Helikopter aski kilidi", "key.keyboard.h"),
     ("vision", "Termal / gece gorusu", "key.keyboard.k"),
@@ -1195,6 +1229,7 @@ pub const MOD_KEYS: [(&str, &str, &str); 12] = [
     ("attachments", "Silah: taki menusu", "key.keyboard.b"),
     ("attachment_prev", "Taki menusu: onceki", "key.keyboard.z"),
     ("attachment_apply", "Taki menusu: degistir", "key.keyboard.c"),
+    ("underbarrel", "Silah alti eklenti", "key.mouse.middle"),
 ];
 
 impl Game<'_> {
@@ -1212,7 +1247,7 @@ impl Game<'_> {
     }
 }
 
-/// Oyuncu çıktı: girdisi, beslemesi ve dron bağı unutulur.
+/// Oyuncu çıktı: girdisi, beslemesi, kamera dronu ve dron bağı unutulur.
 pub fn forget_player(uuid: u128) {
     if let Some(m) = INPUTS.lock().unwrap().as_mut() {
         m.remove(&uuid);
@@ -1223,6 +1258,10 @@ pub fn forget_player(uuid: u128) {
     if let Some(m) = LINKED_DRONE.lock().unwrap().as_mut() {
         m.remove(&uuid);
     }
+    if let Some(m) = CAMERA_REQUESTS.lock().unwrap().as_mut() {
+        m.remove(&uuid);
+    }
+    super::sbw_car_drive::forget_player(uuid);
 }
 
 /// Taret sayısı üst sınırı (`VehicleView`).
@@ -1315,11 +1354,35 @@ pub fn take_vstates(dimension: &str) -> Vec<VehicleState> {
     g.iter().position(|(d, _)| d == dimension).map_or_else(Vec::new, |i| g.swap_remove(i).1)
 }
 
+static FORGOTTEN_VEHICLES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+/// Sunucu: yok olan araçların kimliklerini API tarafına bildirir (heat/warn/sensor temizliği).
+pub fn take_forgotten_vehicles() -> Vec<u32> {
+    std::mem::take(&mut *FORGOTTEN_VEHICLES.lock().unwrap())
+}
+
+/// İstemci: dünyadan çıkışta veya boyut değişiminde araç görsel/besleme önbelleklerini sıfırlar (G8).
+pub fn clear_client_state() {
+    *CLIENT_FEED.lock().unwrap() = EMPTY_FEED;
+    *CLIENT_INPUT.lock().unwrap() = VehicleInput {
+        fire: false, aim: false, lock: false, seat: u8::MAX, weapon: 0, ammo: [0; 8], vision: 0, smoke_n: 0, hover_n: 0,
+    };
+    *CLIENT_LAST_SEAT.lock().unwrap() = None;
+    if let Some(m) = CLIENT_VIEWS.lock().unwrap().as_mut() {
+        m.clear();
+    }
+}
+
 /// Sunucu: araç yok oldu.
 pub fn forget_vehicle(id: u32) {
     if let Some(m) = SERVER_VIEWS.lock().unwrap().as_mut() {
         m.remove(&id);
     }
+    if let Some(s) = BROKEN_VEHICLES.lock().unwrap().as_mut() {
+        s.remove(&id);
+    }
+    super::sbw_car_drive::forget_vehicle(id);
+    FORGOTTEN_VEHICLES.lock().unwrap().push(id);
 }
 
 // --- İstemci: sunucudan gelen araç görselleri (önceki, şimdiki, varış), ara değerlenir.

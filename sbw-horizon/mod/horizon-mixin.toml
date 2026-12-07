@@ -3,7 +3,7 @@
 # (docs/native-mods.md "Trait mods (draft)", crates/cargo-horizon-mod/template/native/horizon-mixin.toml)
 [mod]
 id = "sbw"          # horizon-native.json `id`, mixins/<id>/ ve content horizon-mod.toml `id` ile AYNI olmali
-version = "0.2.1"
+version = "0.2.2"
 
 # PINLI (14-hasar-mixin.md): sbw_world.rs Game'in ic API'lerini (mobs, lan, as_guest, hurt_player_from...)
 # kullanir; bunlar hook sozlesmesi degil, her commit'te degisebilir (docs/native-mods.md:3584-3586).
@@ -300,7 +300,7 @@ bindings = [
   { name = "key", ty = "(i32, i32, i32)", value = "key" },
 ]
 
-# Menu sandik duzeniyle cizilsin (storage.rs chest_rows -> open_cart_kind == Chest).
+# Menü sandık düzeniyle çizilsin (storage.rs chest_rows -> open_cart_kind == Chest).
 [[injection]]
 id = "car_cart_kind"
 target = "horizon_client::game::minecarts::Game<'_>::open_cart_kind"
@@ -309,6 +309,19 @@ cancellable = true
 helper = "sbw_car_cart_kind.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+# LAN konuğu araç envanteri doğrulaması (lan_actions.rs:1815 chest_vehicle_still_valid).
+[[injection]]
+id = "car_menu_valid"
+target = "horizon_client::game::lan_actions::Game<'_>::chest_vehicle_still_valid"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_car_menu_valid.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "id", ty = "i32", value = "id" },
+  { name = "g", ty = "&horizon_client::lan::guest::Guest", value = "g" },
 ]
 
 # Arac olunce: once broken state (%10 enkaz cani), enkaz cani da bitince patlama + envanter dusmesi (creatures.rs:1342 mob_died).

@@ -2,7 +2,16 @@
 
 use super::data::GunData;
 
-pub const SLOT_NAMES_TR: [&str; 5] = ["Dürbün", "Namlu", "Şarjör", "Dipçik", "Kabza"];
+pub const SLOT_NAMES_TR: [&str; 6] = ["Dürbün", "Namlu", "Şarjör", "Dipçik", "Kabza", "Silah Altı"];
+
+/// Silah altı (`slot = 5`) parça sabitleri.
+pub const UB_NONE: u8 = 0;
+pub const UB_FLASHLIGHT: u8 = 1;
+pub const UB_RED_LASER: u8 = 2;
+pub const UB_GREEN_LASER: u8 = 3;
+pub const UB_GRENADE_LAUNCHER: u8 = 4;
+pub const UB_MASTERKEY: u8 = 5;
+pub const UB_RANGEFINDER_IR: u8 = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GunProgression {
@@ -44,20 +53,22 @@ pub struct Attachments {
     pub magazine: u8,
     pub stock: u8,
     pub grip: u8,
+    pub underbarrel: u8,
 }
 
 impl Attachments {
-    pub fn as_array(&self) -> [u8; 5] {
-        [self.scope, self.barrel, self.magazine, self.stock, self.grip]
+    pub fn as_array(&self) -> [u8; 6] {
+        [self.scope, self.barrel, self.magazine, self.stock, self.grip, self.underbarrel]
     }
 
-    pub fn from_array(a: [u8; 5]) -> Self {
+    pub fn from_array(a: [u8; 6]) -> Self {
         Self {
             scope: a[0].min(3),
             barrel: a[1].min(2),
             magazine: a[2].min(2),
             stock: a[3].min(2),
             grip: a[4].min(3),
+            underbarrel: a[5].min(6),
         }
     }
 
@@ -68,6 +79,7 @@ impl Attachments {
             2 => self.magazine,
             3 => self.stock,
             4 => self.grip,
+            5 => self.underbarrel,
             _ => 0,
         }
     }
@@ -79,6 +91,7 @@ impl Attachments {
             2 => self.magazine = val.min(2),
             3 => self.stock = val.min(2),
             4 => self.grip = val.min(3),
+            5 => self.underbarrel = val.min(6),
             _ => {}
         }
     }
@@ -90,13 +103,14 @@ impl Attachments {
             2 => self.magazine = (self.magazine + 1) % 3,
             3 => self.stock = (self.stock + 1) % 3,
             4 => self.grip = (self.grip + 1) % 4,
+            5 => self.underbarrel = (self.underbarrel + 1) % 7,
             _ => {}
         }
     }
 
     /// Yalnizca bu silahin destekledigi parca indeksleri arasinda dongu yapar.
     pub fn cycle_slot_supported(&mut self, slot: u8, supported: &[u8]) -> bool {
-        if supported.len() <= 1 || slot > 4 {
+        if supported.len() <= 1 || slot > 5 {
             return false;
         }
         let cur = self.get(slot);
@@ -131,6 +145,13 @@ impl Attachments {
             (4, 1) => "Dikey Kabza",
             (4, 2) => "Açılı Kabza",
             (4, 3) => "Çatal Ayak (Bipod)",
+            (5, 0) => "Yok",
+            (5, 1) => "Fener",
+            (5, 2) => "Kırmızı Lazer",
+            (5, 3) => "Yeşil Lazer",
+            (5, 4) => "Bomba Atar (40mm)",
+            (5, 5) => "Masterkey Pompalı",
+            (5, 6) => "Mesafe Ölçer + IR",
             _ => "?",
         }
     }

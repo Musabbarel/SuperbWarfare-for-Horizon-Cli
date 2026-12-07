@@ -68,6 +68,28 @@ pub fn is_camera_drone(id: u32) -> bool {
     CAMERA_DRONES.lock().unwrap().as_ref().is_some_and(|m| m.contains_key(&id))
 }
 
+/// Sunucu: araç yok olunca tüm sürüş/dinamik tablolarını temizle (bellek sızıntısını önler).
+pub(super) fn forget_vehicle(id: u32) {
+    if let Some(m) = EXTRA_TURRETS.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(m) = BOAT_DYN.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(m) = HELI_DYN.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(m) = PLANE_DYN.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(m) = AIRSHIP_DYN.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(s) = HOVER_LOCK.lock().unwrap().as_mut() { s.remove(&id); }
+    if let Some(m) = IDLE_FALL.lock().unwrap().as_mut() { m.remove(&id); }
+    if let Some(m) = CAMERA_DRONES.lock().unwrap().as_mut() {
+        m.retain(|&drone_id, &mut (_, veh_id, _)| drone_id != id && veh_id != id);
+    }
+}
+
+/// Sunucu: oyuncu çıkınca dron pilot evi ve kamera dronu kayıtlarını temizle.
+pub(super) fn forget_player(uuid: u128) {
+    let _ = take_pilot_home(uuid);
+    if let Some(m) = CAMERA_DRONES.lock().unwrap().as_mut() {
+        m.retain(|_, &mut (owner, _, _)| owner != uuid);
+    }
+}
+
 /// Sunucu: araçtan kamera dronuna geçiş. Dron aracın 3 blok üstünde doğar; oyuncu drona biner.
 fn launch_camera_drone(game: &mut Game<'_>, index: usize, uuid: u128) -> bool {
     let car = &game.mobs[index];
@@ -779,6 +801,10 @@ pub(super) fn tick(game: &mut Game<'_>, keys: Keys) -> ControlFlow<bool> {
                 boat_pitch = h.pitch_deg;
                 heli_main_rotor = h.main_rotor_deg;
                 heli_tail_rotor = h.tail_rotor_deg;
+                if is_drone {
+                    // G7: FPV / kamera dronunun 4 pervanesi (`AirProp`) `view.prop_deg` ile döner.
+                    boat_prop = h.main_rotor_deg;
+                }
                 is_airborne_heli = true;
                 let spd = (h.vx * h.vx + h.vz * h.vz).sqrt();
                 (

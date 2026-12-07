@@ -197,6 +197,59 @@ pub fn consume_fuel(game: &mut Game<'_>, index: usize, speed: f32) {
     set_fuel(game, id, left + CAN_FUEL);
 }
 
+/// LAN / sunucu: binilen aracın 27 slotluk sandık menüsünü konuğa açar (`sbw:vmenu`).
+pub(super) fn open_menu_for_guest(game: &mut Game<'_>, uuid: u128) -> bool {
+    let Some(id) = super::sbw_world::feed_for(uuid).map(|f| f.vehicle) else {
+        return false;
+    };
+    if !game.mobs.iter().any(|m| m.id == id && m.alive() && !m.removed && vehicle(&m.kind.id).is_some()) {
+        return false;
+    }
+    let Some(mut host) = game.lan.take() else {
+        return false;
+    };
+    let conn = host
+        .hub
+        .guests
+        .iter()
+        .find(|g| g.placed && g.loaded && g.uuid == uuid && g.dimension == game.dim.id())
+        .map(|g| g.conn);
+    let Some(conn) = conn else {
+        game.lan = Some(host);
+        return false;
+    };
+    let key = menu_key(id);
+    let items = read_items(game, id);
+    game.world.block_entities.insert(key, BlockEntity::Chest(items.clone()));
+    game.world.block_names.insert(key, "Araç Envanteri".into());
+    game.guest_close_all(&mut host, conn);
+    let title = horizon_protocol::text::literal("Araç Envanteri");
+    let slots = horizon_client::lan::menu::Slots::Block(key);
+    host.hub
+        .open_container(conn, "minecraft:generic_9x3", title, key, slots, items, None);
+    game.lan = Some(host);
+    true
+}
+
+/// `chest_vehicle_still_valid` HEAD: SBW aracı canlı ve yakındaysa LAN konuğunun menüsü açık kalır.
+pub fn still_valid(
+    game: &Game<'_>,
+    id: i32,
+    guest: &horizon_client::lan::guest::Guest,
+) -> ControlFlow<bool> {
+    let uid = id as u32;
+    let Some(mob) = game.mobs.iter().find(|m| m.id == uid && vehicle(&m.kind.id).is_some()) else {
+        return ControlFlow::Continue(());
+    };
+    if mob.removed || !mob.alive() || guest.dimension != game.dim.id() {
+        return ControlFlow::Break(false);
+    }
+    let dx = mob.position.x - guest.position[0];
+    let dy = mob.position.y - guest.position[1];
+    let dz = mob.position.z - guest.position[2];
+    ControlFlow::Break(dx * dx + dy * dy + dz * dz <= 144.0)
+}
+
 /// E tuşu: sürülen araçsa 27 slotluk "yer tutucu sandık" menüsü (boats.rs:1372-1386 düzeni).
 pub fn open_menu(game: &mut Game<'_>) -> ControlFlow<bool> {
     let Some(id) = game.riding else {
@@ -266,6 +319,28 @@ pub fn on_death(game: &mut Game<'_>, car: &Mob) {
         game.container = None;
         game.screen = Screen::Playing;
         game.capture(true);
+    }
+    // Açık araç envanteri olan LAN konuklarının ekranını da kapat (S2).
+    if let Some(mut host) = game.lan.take() {
+        let targets: Vec<(u32, i32)> = host
+            .hub
+            .guests
+            .iter()
+            .filter_map(|g| {
+                let m = g.menu.as_ref()?;
+                (m.pos == Some(key)).then_some((g.conn, m.window))
+            })
+            .collect();
+        for (conn, window) in targets {
+            game.guest_close_all(&mut host, conn);
+            host.hub.send_to(
+                conn,
+                &horizon_protocol::packets::play::Clientbound::ContainerClose(
+                    horizon_protocol::packets::play::ContainerClose { container: window },
+                ),
+            );
+        }
+        game.lan = Some(host);
     }
     let at = [car.position.x, car.position.y + 0.5, car.position.z];
     for stack in items.into_iter().flatten() {

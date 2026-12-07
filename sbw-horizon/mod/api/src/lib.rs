@@ -28,12 +28,16 @@ use engine::ordnance::{
     OrdnanceEntity, OrdnanceKind, OrdnanceParams, OrdnanceStep, TargetLockState, block_blast_radius,
     explosion_damage_at,
 };
-use engine::progression::{Attachments, GunProgression};
+use engine::progression::{
+    Attachments, GunProgression, UB_FLASHLIGHT, UB_GREEN_LASER, UB_GRENADE_LAUNCHER, UB_MASTERKEY,
+    UB_NONE, UB_RANGEFINDER_IR, UB_RED_LASER,
+};
 use engine::proto::{
     self, BlastMsg, CH_BLAST, CH_LOCK, CH_META, CH_ORDNANCE, CH_TRACER, EXTRA_ITER_FINISH,
-    EXTRA_ITER_LOAD, EXTRA_SILENCED, FLAG_BOLT, FLAG_OVERHEAT, FLAG_RELOAD_EMPTY, Input, LockMsg,
-    MetaMsg, ORDNANCE_FLAG_SMOKING, OrdnanceSnap, State, TRACER_FIRST, TRACER_SELF, TRACER_SPECIAL, TracerMsg,
-    decode_ordnance_batch, encode_ordnance_batch,
+    EXTRA_ITER_LOAD, EXTRA_SILENCED, EXTRA_UNDERBARREL_ON, FLAG_BOLT, FLAG_OVERHEAT, FLAG_RELOAD_EMPTY, Input, LockMsg,
+    MetaMsg, ORDNANCE_FLAG_SMOKING, OrdnanceSnap, SoundMsg, State, TRACER_FIRST, TRACER_SELF, TRACER_SPECIAL,
+    TracerMsg, decode_ordnance_batch, decode_sound_batch, decode_tracer_batch, encode_ordnance_batch,
+    encode_sound_batch, encode_tracer_batch,
 };
 use engine::recoil::{Pose, RecoilCamera};
 use engine::spread::{SpreadInputs, apply_calibrated_spread, effective_spread_deg, fire_spread_frame};
@@ -323,7 +327,7 @@ struct Tracked {
     last_tick: u64,
     slot: i32,
     last_saved: SavedState,
-    last_sent: Option<(u32, u32, bool, i32, usize, u8, bool, bool)>,
+    last_sent: Option<(u32, u32, bool, i32, usize, u8, bool, bool, bool)>,
     last_meta_sent: Option<(GunProgression, Attachments)>,
     fire_spread: f64,
     rng: Rng,
@@ -333,6 +337,12 @@ struct Tracked {
     zoom_time: f64,
     lock: TargetLockState,
     last_lock_sent: bool,
+    /// Silah altı modül aktif mi (fener, kırmızı/yeşil lazer, mesafe ölçer + IR).
+    ub_active: bool,
+    /// Bomba atar / Masterkey pompalı bekleme bitiş tick'i.
+    ub_ready_at: u64,
+    /// Fenerin dünyada açtığı son ışık bloğu (boyut, konum).
+    ub_light_cell: Option<(String, [i32; 3])>,
 }
 
 struct FlareDecoy {
@@ -691,6 +701,16 @@ struct Mod {
     client_goggles: Mutex<goggles::ClientGoggles>,
     /// İstemci: Shift basılı mı (Shift+K ile gözlük çıkarma).
     shift_down: Mutex<bool>,
+    /// Sunucu: tek tick'te biriken silah sesleri (`CH_SOUND` toplu gönderim — 32 paket/tick koruması, L1).
+    pending_sounds: Mutex<Vec<(String, u128, f32, SoundMsg)>>,
+    /// Sunucu: `sbw:hello` cevabı beklenen oyuncular (UUID -> giriş tick'i, L2/L3).
+    hello_pending: Mutex<HashMap<u128, u64>>,
+    /// İstemci: son görülen boyut (boyut değişiminde/çıkışta önbellek temizliği, G8).
+    last_client_dim: Mutex<Option<String>>,
+    /// İstemci: diğer oyuncuların silah altı 3B lazer ışınları (G3).
+    client_lasers: Mutex<Vec<vnet::LaserBeam>>,
+    /// Sunucu: son lazer yayınında aktif ışını olan boyutlar (boşalınca 1 kez boş liste gider).
+    laser_dims: Mutex<HashSet<String>>,
 }
 
 pub fn hooks() -> Box<dyn Hooks> {
@@ -735,6 +755,11 @@ pub fn hooks() -> Box<dyn Hooks> {
         goggles: Mutex::new(HashMap::new()),
         client_goggles: Mutex::new(goggles::ClientGoggles::default()),
         shift_down: Mutex::new(false),
+        pending_sounds: Mutex::new(Vec::new()),
+        hello_pending: Mutex::new(HashMap::new()),
+        last_client_dim: Mutex::new(None),
+        client_lasers: Mutex::new(Vec::new()),
+        laser_dims: Mutex::new(HashSet::new()),
     })
 }
 
@@ -830,6 +855,7 @@ fn read_gun_state(host: &dyn Host, stack: &ItemStack, base: &GunData) -> SavedSt
             tag.get("att_mag").and_then(tag_int).unwrap_or(0).max(0) as u8,
             tag.get("att_stock").and_then(tag_int).unwrap_or(0).max(0) as u8,
             tag.get("att_grip").and_then(tag_int).unwrap_or(0).max(0) as u8,
+            tag.get("att_ub").and_then(tag_int).unwrap_or(0).max(0) as u8,
         ]);
     }
     let mods = att.compute(base);
@@ -857,6 +883,7 @@ fn write_gun_state(host: &dyn Host, stack: &mut ItemStack, s: SavedState) -> boo
         ("att_mag", Tag::Int(i32::from(s.att.magazine))),
         ("att_stock", Tag::Int(i32::from(s.att.stock))),
         ("att_grip", Tag::Int(i32::from(s.att.grip))),
+        ("att_ub", Tag::Int(i32::from(s.att.underbarrel))),
     ]);
     host.set_component(stack, COMPONENT, value).is_ok()
 }
@@ -930,6 +957,9 @@ impl Mod {
                     zoom_time: 0.0,
                     lock: TargetLockState::default(),
                     last_lock_sent: false,
+                    ub_active: false,
+                    ub_ready_at: 0,
+                    ub_light_cell: None,
                 },
             );
         }
@@ -959,6 +989,7 @@ impl Mod {
         };
 
         let mut manual_reload = false;
+        let mut ub_trigger = false;
         let mut att_changed = false;
         let is_bow = def.id == "bocek";
         let is_taser = def.id == "taser";
@@ -999,12 +1030,21 @@ impl Mod {
                 Input::AimDown => t.aiming = true,
                 Input::AimUp => t.aiming = false,
                 Input::CycleAttachment(att_slot) => {
-                    let sup = &def.supported_att[(att_slot as usize).min(4)];
+                    let sup = &def.supported_att[(att_slot as usize).min(5)];
                     if t.att.cycle_slot_supported(att_slot, sup) {
+                        if att_slot == 5 {
+                            t.ub_active = false;
+                            if let Some((ldim, lpos)) = t.ub_light_cell.take() {
+                                wb::queue_light(&ldim, lpos, false);
+                            }
+                        }
                         let mods = t.att.compute(&def.data);
                         t.gun.apply_attachment_mods(&def.data, &mods);
                         att_changed = true;
                     }
+                }
+                Input::ToggleUnderbarrel => {
+                    ub_trigger = true;
                 }
             }
         }
@@ -1018,6 +1058,114 @@ impl Mod {
             .map(|(yaw, pitch)| view_vector(yaw, pitch))
             .or_else(|| me.and_then(|e| host.entity_view_vector(e)).map(v3))
             .unwrap_or_else(|| view_vector(player.yaw, player.pitch));
+
+        // Silah altı eklenti (orta fare tuşu): fener/lazer/IR aç-kapa veya 40mm GL / Masterkey 12G ateşle.
+        let mut ub_changed = false;
+        if ub_trigger {
+            match t.att.underbarrel {
+                UB_FLASHLIGHT | UB_RED_LASER | UB_GREEN_LASER | UB_RANGEFINDER_IR => {
+                    t.ub_active = !t.ub_active;
+                    ub_changed = true;
+                    if !t.ub_active
+                        && let Some((ldim, lpos)) = t.ub_light_cell.take()
+                    {
+                        wb::queue_light(&ldim, lpos, false);
+                    }
+                    let _ = host.play_sound("minecraft:ui.button.click", arr(eye), 8, 0.7, if t.ub_active { 1.3 } else { 0.9 });
+                    let st = if t.ub_active { "AÇIK" } else { "KAPALI" };
+                    let _ = host.action_bar(uuid, Text::literal(format!("[sbw] {}: {st}", Attachments::part_name(5, t.att.underbarrel))));
+                }
+                UB_GRENADE_LAUNCHER => {
+                    if now >= t.ub_ready_at {
+                        let gl_free = player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0;
+                        if gl_free || host.take_items("sbw:grenade_40mm", 1) > 0 {
+                            t.ub_ready_at = now + 50;
+                            let params = OrdnanceParams {
+                                speed: 2.2, max_speed: 2.5, accel: 0.0, gravity: 0.05, drag: 0.01,
+                                turn_rate: 0.0, top_attack: false, impact_detonate: true, bounces: false,
+                                fuse_ticks: 0, smoke_ticks: 0, max_life: 160,
+                                explosion_damage: 80.0, explosion_radius: 4.5, direct_damage: 100.0,
+                            };
+                            let oid = self.next_ord_id.fetch_add(1, Ordering::Relaxed);
+                            let ent = OrdnanceEntity::spawn(oid, OrdnanceKind::Grenade40mm, eye + look * 0.6, look, Vec3::ZERO, params, player.entity_id as u64, None);
+                            let mut ords = self.ordnances.lock().unwrap();
+                            if ords.len() >= MAX_ORDNANCES { ords.remove(0); }
+                            ords.push(ServerOrdnance {
+                                dimension: player.dimension.clone(),
+                                owner: uuid,
+                                ent,
+                                last_target_pos: None,
+                                wire: false,
+                                payload: 0,
+                                penetration: vw::PenetrationClass::Medium as u8,
+                                decoy_id: None,
+                            });
+                            Self::refresh_ord_queries_locked(&ords, &self.ord_queries, &player.dimension);
+                            let _ = host.play_sound("sbw:m_79_fire_1p", arr(eye), 7, 1.5, 1.0);
+                        } else {
+                            let _ = host.play_sound(SND_DRY, arr(eye), 8, 1.0, 1.0);
+                            let _ = host.action_bar(uuid, Text::literal("[sbw] 40mm bomba yok (sbw:grenade_40mm)"));
+                        }
+                    }
+                }
+                UB_MASTERKEY => {
+                    if now >= t.ub_ready_at {
+                        let sg_free = player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0;
+                        if sg_free || host.take_items("sbw:shotgun_ammo", 1) > 0 {
+                            t.ub_ready_at = now + 24;
+                            let mut flights = self.flights.lock().unwrap();
+                            for _ in 0..8 {
+                                let d = apply_calibrated_spread(look, 4.5, &mut t.rng);
+                                let mut b = Bullet::new(eye, d.normalize() * 14.0, 4.5, 1.3, player.entity_id as u64);
+                                b.max_age = 12;
+                                b.bypass_armor = 0.08;
+                                if flights.len() >= MAX_FLIGHTS { flights.remove(0); }
+                                flights.push(Flight {
+                                    id: self.next_ord_id.fetch_add(1, Ordering::Relaxed),
+                                    dimension: player.dimension.clone(),
+                                    owner: uuid,
+                                    bullet: b,
+                                    first_segment: true,
+                                    hit_kind: HitKind::Bullet,
+                                    special: false,
+                                    cannon: None,
+                                    penetration: vw::PenetrationClass::Weak as u8,
+                                });
+                            }
+                            Self::refresh_queries_locked(&flights, &self.queries, &player.dimension);
+                            let _ = host.play_sound("sbw:m_870_fire_1p", arr(eye), 7, 1.4, 1.0);
+                        } else {
+                            let _ = host.play_sound(SND_DRY, arr(eye), 8, 1.0, 1.0);
+                            let _ = host.action_bar(uuid, Text::literal("[sbw] Pompalı fişeği yok"));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        // Fener açıkken her 3 tick'te baktığın yeri (en çok 18 blok) geçici ışık bloğuyla aydınlat.
+        if t.ub_active && t.att.underbarrel == UB_FLASHLIGHT && now.is_multiple_of(3) {
+            let shooters = self.shooters.lock().unwrap().clone();
+            let by_eid: HashMap<u64, [f64; 3]> = shooters.values().map(|s| (s.entity_id, s.feet)).collect();
+            let world = ServerWorld { host: &*host, dimension: &player.dimension, owner_player: uuid, shooters: &by_eid, eyes: Default::default() };
+            let reach = look * 18.0;
+            let lit_pt = match first_solid_block(&world, eye, reach) {
+                Some((frac, _, _)) => eye + reach * (frac - 0.08).max(0.05),
+                None => eye + look * 8.0,
+            };
+            let cell = [lit_pt.x.floor() as i32, lit_pt.y.floor() as i32, lit_pt.z.floor() as i32];
+            if t.ub_light_cell.as_ref().is_none_or(|(d, c)| d != &player.dimension || *c != cell) {
+                if let Some((old_d, old_c)) = t.ub_light_cell.take() {
+                    wb::queue_light(&old_d, old_c, false);
+                }
+                wb::queue_light(&player.dimension, cell, true);
+                t.ub_light_cell = Some((player.dimension.clone(), cell));
+            }
+        } else if (!t.ub_active || t.att.underbarrel != UB_FLASHLIGHT)
+            && let Some((old_d, old_c)) = t.ub_light_cell.take()
+        {
+            wb::queue_light(&old_d, old_c, false);
+        }
 
         let mut lock_msg_to_send: Option<LockMsg> = None;
         if def.data.seek_time > 0 {
@@ -1220,7 +1368,17 @@ impl Mod {
             } else {
                 let mut flights = self.flights.lock().unwrap();
                 for _ in 0..shot.pellets {
-                    let spread_deg = effective_spread_deg(shot.spread, data.zoom_spread_rate, &inputs_now);
+                    let ub_spread = if t.ub_active {
+                        match t.att.underbarrel {
+                            UB_RED_LASER => 0.75,
+                            UB_GREEN_LASER => 0.80,
+                            UB_RANGEFINDER_IR => 0.85,
+                            _ => 1.0,
+                        }
+                    } else {
+                        1.0
+                    };
+                    let spread_deg = effective_spread_deg(shot.spread, data.zoom_spread_rate, &inputs_now) * ub_spread;
                     let dir = apply_calibrated_spread(look, spread_deg, &mut t.rng);
                     let mut bullet = Bullet::from_gun(&data, eye, dir, owner_eid);
                     let speed = shot.velocity * bow_power.unwrap_or(1.0);
@@ -1310,6 +1468,9 @@ impl Mod {
         if silenced {
             extra |= EXTRA_SILENCED;
         }
+        if t.ub_active {
+            extra |= EXTRA_UNDERBARREL_ON;
+        }
         let heat_pct = t.gun.heat().round().clamp(0.0, 100.0) as u8;
         let key = (
             t.gun.ammo(),
@@ -1320,8 +1481,12 @@ impl Mod {
             heat_pct,
             t.gun.is_overheated(),
             silenced,
+            t.ub_active,
         );
-        let event = (flags & !proto::FLAG_RELOADING != 0) || (extra & !EXTRA_SILENCED != 0) || att_changed;
+        let event = (flags & !proto::FLAG_RELOADING != 0)
+            || (extra & !(EXTRA_SILENCED | EXTRA_UNDERBARREL_ON) != 0)
+            || att_changed
+            || ub_changed;
         let msg = (event || t.last_sent != Some(key)).then(|| {
             t.last_sent = Some(key);
             State {
@@ -1364,7 +1529,7 @@ impl Mod {
     #[allow(clippy::too_many_arguments)]
     fn send_distant_sounds(
         &self,
-        host: &mut dyn Host,
+        _host: &mut dyn Host,
         gun_idx: usize,
         shooter: u128,
         dimension: &str,
@@ -1374,21 +1539,121 @@ impl Mod {
         silenced: bool,
     ) {
         let r = if sound_radius > 0.0 { sound_radius } else { self.guns_def[gun_idx].sound_radius };
-        let max = f64::from(r) * 16.0;
-        let mut data = Vec::with_capacity(27);
-        data.push(gun_idx as u8);
-        for c in at {
-            data.extend_from_slice(&c.to_be_bytes());
+        let mut q = self.pending_sounds.lock().unwrap();
+        if q.len() < 128 {
+            q.push((dimension.to_owned(), shooter, r, SoundMsg { gun_idx: gun_idx as u8, pos: at, sound_key, silenced }));
         }
-        data.push(sound_key);
-        data.push(u8::from(silenced));
-        for p in host.server_players() {
-            if p.uuid == shooter || p.dimension != dimension {
+    }
+
+    /// Sunucu: bu boyutta silah altı lazer/IR açık oyuncuların 3B ışınlarını diğer oyunculara yollar (G3).
+    fn send_lasers(&self, host: &mut dyn Host, dimension: &str) {
+        if !SERVER_TICKS.load(Ordering::Relaxed).is_multiple_of(2) {
+            return;
+        }
+        let players = host.server_players();
+        let active: Vec<(u128, u8, [f64; 3], f32, f32)> = {
+            let guns = self.guns.lock().unwrap();
+            let looks = self.client_looks.lock().unwrap();
+            players
+                .iter()
+                .filter(|p| p.dimension == dimension && p.health > 0.0 && p.game_mode != 3)
+                .filter_map(|p| {
+                    let t = guns.get(&p.uuid)?;
+                    if !t.ub_active {
+                        return None;
+                    }
+                    let kind = t.att.underbarrel;
+                    if !matches!(kind, UB_RED_LASER | UB_GREEN_LASER | UB_RANGEFINDER_IR) {
+                        return None;
+                    }
+                    let (yaw, pitch) = looks.get(&p.uuid).copied().unwrap_or((p.yaw, p.pitch));
+                    Some((p.uuid, kind, [p.position[0], p.position[1] + 1.5, p.position[2]], yaw, pitch))
+                })
+                .collect()
+        };
+        let send = {
+            let mut dims = self.laser_dims.lock().unwrap();
+            if active.is_empty() {
+                dims.remove(dimension)
+            } else {
+                dims.insert(dimension.to_owned());
+                true
+            }
+        };
+        if !send {
+            return;
+        }
+        let mut beams: Vec<(u128, vnet::LaserBeam)> = Vec::with_capacity(active.len());
+        for (owner, kind, eye_arr, yaw, pitch) in active {
+            let (fwd, right, up) = camera_basis(yaw, pitch);
+            let eye = v3(eye_arr);
+            let start = eye + right * 0.22 - up * 0.12 + fwd * 0.45;
+            let mut dist = 96.0f64;
+            for step in 1..=96 {
+                let pt = eye + fwd * (step as f64);
+                let cell = [pt.x.floor() as i32, pt.y.floor() as i32, pt.z.floor() as i32];
+                if !host.block_collision(cell).is_empty() {
+                    dist = (step as f64 - 0.3).max(0.5);
+                    break;
+                }
+            }
+            let end = eye + fwd * dist;
+            beams.push((owner, vnet::LaserBeam { kind, from: arr(start), to: arr(end) }));
+        }
+        for p in &players {
+            if p.dimension != dimension {
                 continue;
             }
-            let d2: f64 = (0..3).map(|i| (p.position[i] - at[i]).powi(2)).sum();
-            if d2 < max * max {
-                let _ = host.net_send_to_player(p.uuid, CH_SOUND, &data);
+            let list: Vec<vnet::LaserBeam> = beams
+                .iter()
+                .filter(|(owner, b)| {
+                    *owner != p.uuid
+                        && (0..3).map(|i| (b.from[i] - p.position[i]).powi(2)).sum::<f64>() < 160.0 * 160.0
+                })
+                .take(vnet::MAX_LASERS)
+                .map(|(_, b)| *b)
+                .collect();
+            let _ = host.net_send_to_player(p.uuid, vnet::CH_LASERS, &vnet::encode_lasers(&list));
+        }
+    }
+
+    fn flush_sounds(&self, host: &mut dyn Host, dimension: &str) {
+        let items: Vec<(u128, f32, SoundMsg)> = {
+            let mut q = self.pending_sounds.lock().unwrap();
+            let mut mine = Vec::new();
+            let mut keep = Vec::new();
+            for (d, shooter, r, msg) in q.drain(..) {
+                if d == dimension {
+                    mine.push((shooter, r, msg));
+                } else {
+                    keep.push((d, shooter, r, msg));
+                }
+            }
+            *q = keep;
+            mine
+        };
+        if items.is_empty() {
+            return;
+        }
+        for p in host.server_players() {
+            if p.dimension != dimension {
+                continue;
+            }
+            let batch: Vec<SoundMsg> = items
+                .iter()
+                .filter(|(shooter, r, msg)| {
+                    if p.uuid == *shooter {
+                        return false;
+                    }
+                    let max = f64::from(*r) * 16.0;
+                    let d2: f64 = (0..3).map(|i| (p.position[i] - msg.pos[i]).powi(2)).sum();
+                    d2 < max * max
+                })
+                .take(proto::MAX_SOUND_BATCH)
+                .map(|(_, _, m)| *m)
+                .collect();
+            if !batch.is_empty() {
+                let _ = host.net_send_to_player(p.uuid, CH_SOUND, &encode_sound_batch(&batch));
             }
         }
     }
@@ -1398,18 +1663,15 @@ impl Mod {
             return;
         }
         let players = host.server_players();
-        let mut counts: HashMap<u128, u8> = HashMap::new();
+        let mut per_player: HashMap<u128, Vec<TracerMsg>> = HashMap::new();
         for seg in segments {
             let base_flag = (if seg.first { TRACER_FIRST } else { 0 })
                 | (if seg.special { TRACER_SPECIAL } else { 0 });
-            let self_count = counts.entry(seg.owner).or_default();
-            if *self_count < MAX_TRACERS_PER_PLAYER_TICK {
-                let msg = TracerMsg { flags: base_flag | TRACER_SELF, from: seg.from, to: seg.to };
-                let _ = host.net_send_to_player(seg.owner, CH_TRACER, &msg.encode());
-                *self_count += 1;
+            let own = per_player.entry(seg.owner).or_default();
+            if own.len() < usize::from(MAX_TRACERS_PER_PLAYER_TICK) {
+                own.push(TracerMsg { flags: base_flag | TRACER_SELF, from: seg.from, to: seg.to });
             }
             let other_msg = TracerMsg { flags: base_flag, from: seg.from, to: seg.to };
-            let encoded = other_msg.encode();
             for p in &players {
                 if p.uuid == seg.owner || p.dimension != dimension {
                     continue;
@@ -1417,12 +1679,16 @@ impl Mod {
                 let d2_from: f64 = (0..3).map(|i| (p.position[i] - seg.from[i]).powi(2)).sum();
                 let d2_to: f64 = (0..3).map(|i| (p.position[i] - seg.to[i]).powi(2)).sum();
                 if d2_from < 160.0 * 160.0 || d2_to < 160.0 * 160.0 {
-                    let c = counts.entry(p.uuid).or_default();
-                    if *c < MAX_TRACERS_PER_PLAYER_TICK {
-                        let _ = host.net_send_to_player(p.uuid, CH_TRACER, &encoded);
-                        *c += 1;
+                    let list = per_player.entry(p.uuid).or_default();
+                    if list.len() < usize::from(MAX_TRACERS_PER_PLAYER_TICK) {
+                        list.push(other_msg);
                     }
                 }
+            }
+        }
+        for (uuid, batch) in per_player {
+            if !batch.is_empty() {
+                let _ = host.net_send_to_player(uuid, CH_TRACER, &encode_tracer_batch(&batch));
             }
         }
     }
@@ -2820,6 +3086,26 @@ impl Hooks for Mod {
             SERVER_TICKS.fetch_add(1, Ordering::Relaxed);
             return;
         }
+        // İstemci: dünyadan çıkış veya boyut değişiminde hayalet önbellekleri temizle (G8).
+        let cur_dim = host.player().map(|p| p.dimension.to_owned());
+        let reset_caches = {
+            let mut last = self.last_client_dim.lock().unwrap();
+            let changed = *last != cur_dim;
+            if changed {
+                *last = cur_dim;
+            }
+            changed
+        };
+        if reset_caches {
+            wb::clear_client_state();
+            horizon_client::game::sbw_grenade_models::clear_all();
+            *self.client_vehicle.lock().unwrap() = ClientVehicle::default();
+            let mut v = self.visuals.lock().unwrap();
+            v.tracers.clear();
+            v.flashes.clear();
+            v.ordnance.clear();
+            self.client_lasers.lock().unwrap().clear();
+        }
         self.cam.lock().unwrap().cam.client_tick();
         self.send_vinput(host);
         let held_grenade = if host.playing() { Self::held_grenade(host) } else { None };
@@ -2852,7 +3138,7 @@ impl Hooks for Mod {
                 v.gun_idx = cur_gun;
                 v.zoom_target = None;
                 v.att_menu_open = false;
-                v.meta = MetaMsg { level: 1, xp: 0, att: [0; 5] };
+                v.meta = MetaMsg { level: 1, xp: 0, att: [0; 6] };
                 v.lock_msg = LockMsg::default();
                 v.vm.reset_on_swap();
             }
@@ -2901,6 +3187,23 @@ impl Hooks for Mod {
     fn player_logged_out(&self, _host: &mut dyn Host, event: &mut PlayerLoggedOutEvent) {
         self.stations.lock().unwrap().remove(&event.player);
         wb::forget_player(event.player);
+        if let Some(t) = self.guns.lock().unwrap().remove(&event.player)
+            && let Some((ldim, lpos)) = t.ub_light_cell
+        {
+            wb::queue_light(&ldim, lpos, false);
+        }
+        self.pending.lock().unwrap().remove(&event.player);
+        self.pending_xp.lock().unwrap().remove(&event.player);
+        self.selected_slots.lock().unwrap().remove(&event.player);
+        self.shooters.lock().unwrap().remove(&event.player);
+        if let Some((_, qid)) = self.lock_queries.lock().unwrap().remove(&event.player) {
+            wb::remove_query(qid);
+        }
+        self.grenade_cooldowns.lock().unwrap().remove(&event.player);
+        self.grenade_inputs.lock().unwrap().remove(&event.player);
+        self.grenade_charges.lock().unwrap().remove(&event.player);
+        self.client_looks.lock().unwrap().remove(&event.player);
+        self.goggles.lock().unwrap().remove(&event.player);
         self.turret.lock().unwrap().remove(&event.player);
         self.manual_lock.lock().unwrap().remove(&event.player);
         for base in [0x5B00_0001, 0x5B00_0002, 0x5B00_0003, 0x5448_4C01, 0x5241_4401] {
@@ -2908,11 +3211,37 @@ impl Hooks for Mod {
         }
         self.thermal_players.lock().unwrap().remove(&event.player);
         self.radar_players.lock().unwrap().remove(&event.player);
+        self.hello_pending.lock().unwrap().remove(&event.player);
     }
 
     fn player_logged_in(&self, host: &mut dyn Host, event: &mut PlayerLoggedInEvent) {
         self.grenade_inputs.lock().unwrap().remove(&event.player);
         self.grenade_charges.lock().unwrap().remove(&event.player);
+        let now = SERVER_TICKS.load(Ordering::Relaxed);
+        self.hello_pending.lock().unwrap().insert(event.player, now);
+        let _ = host.net_send_to_player(
+            event.player,
+            vnet::CH_HELLO,
+            &vnet::encode_hello(vnet::PROTO_VERSION, vnet::MOD_VERSION),
+        );
+        // Geç bağlanan oyuncuya mevcut yerleştirilmiş patlayıcıları (C4/mayın) anında senkronize et.
+        if let Some(p) = host.server_players().into_iter().find(|p| p.uuid == event.player) {
+            let deps: Vec<(u8, [f64; 3], f32)> = self
+                .deployables
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|d| d.dimension == p.dimension)
+                .map(|d| (d.kind as u8, d.pos, d.yaw_deg))
+                .collect();
+            if !deps.is_empty() {
+                let _ = host.net_send_to_player(event.player, vnet::CH_DEPLOY, &vnet::encode_deploy(&deps));
+            }
+            if let Some(gs) = self.goggles.lock().unwrap().get(&event.player) {
+                let pkt = goggles::encode_goggles_state(gs, now, None);
+                let _ = host.net_send_to_player(event.player, goggles::CH_GOGGLES, &pkt);
+            }
+        }
         let line = format!("[sbw] yuklendi, {}. Creative sekmesinden veya /give @s sbw:ak_47", event.name);
         host.tell(event.player, Text::literal(line));
     }
@@ -2928,6 +3257,10 @@ impl Hooks for Mod {
             *self.shift_down.lock().unwrap() = event.pressed;
         }
         if event.pressed && !host.playing() {
+            return;
+        }
+        if event.pressed && key == "key.keyboard.g" && wb::feed().is_some() {
+            let _ = host.net_send_to_server(vnet::CH_VMENU, &[1]);
             return;
         }
         if event.pressed && key == "key.keyboard.k" {
@@ -3037,6 +3370,10 @@ impl Hooks for Mod {
 
         if event.pressed && holding(host) {
             match key {
+                "key.mouse.middle" => {
+                    let _ = host.net_send_to_server(proto::CH_INPUT, &Input::ToggleUnderbarrel.encode());
+                    return;
+                }
                 "key.keyboard.b" => {
                     let mut v = self.visuals.lock().unwrap();
                     v.att_menu_open = !v.att_menu_open;
@@ -3045,14 +3382,14 @@ impl Hooks for Mod {
                 "key.keyboard.z" => {
                     let mut v = self.visuals.lock().unwrap();
                     if v.att_menu_open {
-                        v.att_cursor = (v.att_cursor + 4) % 5;
+                        v.att_cursor = (v.att_cursor + 5) % 6;
                         return;
                     }
                 }
                 "key.keyboard.x" => {
                     let mut v = self.visuals.lock().unwrap();
                     if v.att_menu_open {
-                        v.att_cursor = (v.att_cursor + 1) % 5;
+                        v.att_cursor = (v.att_cursor + 1) % 6;
                         return;
                     }
                 }
@@ -3165,6 +3502,26 @@ impl Hooks for Mod {
     }
 
     fn net_from_client(&self, host: &mut dyn Host, event: &mut NetFromClientEvent) {
+        if event.channel == vnet::CH_HELLO {
+            self.hello_pending.lock().unwrap().remove(&event.player);
+            if let Some((proto, ver)) = vnet::decode_hello(event.data)
+                && proto != vnet::PROTO_VERSION
+            {
+                host.tell(
+                    event.player,
+                    Text::literal(format!(
+                        "[sbw] UYARI: Mod sürümü uyuşmuyor (istemci: {ver}/p{proto}, sunucu: {}/p{}).",
+                        vnet::MOD_VERSION,
+                        vnet::PROTO_VERSION
+                    )),
+                );
+            }
+            return;
+        }
+        if event.channel == vnet::CH_VMENU {
+            wb::queue_vehicle_menu(event.player);
+            return;
+        }
         if event.channel == goggles::CH_GOGGLES {
             self.handle_goggles_packet(host, event.player, event.data);
             return;
@@ -3360,6 +3717,18 @@ impl Hooks for Mod {
         if host.window() {
             return;
         }
+        let forgotten = wb::take_forgotten_vehicles();
+        if !forgotten.is_empty() {
+            let mut lw = self.lock_warn_at.lock().unwrap();
+            let mut turrets = self.turret.lock().unwrap();
+            for vid in forgotten {
+                lw.remove(&vid);
+                for tw in turrets.values_mut() {
+                    tw.heat_mag.retain(|&(v, _), _| v != vid);
+                    tw.drone_bombs_used.remove(&vid);
+                }
+            }
+        }
         self.report_hits(host);
         self.step_bullets(host, event.dimension);
         self.step_ordnances(host, event.dimension);
@@ -3367,6 +3736,32 @@ impl Hooks for Mod {
         self.send_deployables(host, event.dimension);
         self.step_sensor_drones(host, event.dimension);
         self.send_vstates(host, event.dimension);
+        self.flush_sounds(host, event.dimension);
+        self.send_lasers(host, event.dimension);
+        // L2/L3: 100 tick (5 sn) içinde `sbw:hello` cevabı gelmeyen istemciye (vanilla veya SBW eksik) uyarı.
+        let now_t = SERVER_TICKS.load(Ordering::Relaxed);
+        let timed_out: Vec<u128> = {
+            let mut hp = self.hello_pending.lock().unwrap();
+            let mut expired = Vec::new();
+            hp.retain(|&u, since| {
+                if now_t.saturating_sub(*since) >= 100 {
+                    expired.push(u);
+                    false
+                } else {
+                    true
+                }
+            });
+            expired
+        };
+        for u in timed_out {
+            host.tell(
+                u,
+                Text::literal(format!(
+                    "[sbw] UYARI: İstemcide SBW modu algılanmadı. Horizon + SBW v{} gerekli.",
+                    vnet::MOD_VERSION
+                )),
+            );
+        }
         // Broken (enkaz) araçlar: hasarlı görünüm için duman + alev; enkaz canı bitince duman bulutu.
         if SERVER_TICKS.load(Ordering::Relaxed).is_multiple_of(4) {
             for pos in wb::broken_positions(event.dimension) {
@@ -3544,6 +3939,11 @@ impl Hooks for Mod {
                     self.client_vehicle.lock().unwrap().deployables = list;
                 }
             }
+            c if c == vnet::CH_LASERS => {
+                if let Some(list) = vnet::decode_lasers(event.data) {
+                    *self.client_lasers.lock().unwrap() = list;
+                }
+            }
             c if c == vnet::CH_THERMAL => {
                 if let Some(boxes) = vnet::decode_thermal(event.data) {
                     self.client_vehicle.lock().unwrap().thermal = boxes;
@@ -3608,6 +4008,18 @@ impl Hooks for Mod {
                 cv.drone_bomb_used = m.drone_bomb_used;
                 cv.jammed = m.jammed;
             }
+            c if c == vnet::CH_HELLO => {
+                if let Some((proto, ver)) = vnet::decode_hello(event.data)
+                    && proto != vnet::PROTO_VERSION
+                {
+                    let _ = host.play_local_sound("minecraft:block.note_block.bass", at, 0.8, 0.7, 0);
+                    let _ = ver;
+                }
+                let _ = host.net_send_to_server(
+                    vnet::CH_HELLO,
+                    &vnet::encode_hello(vnet::PROTO_VERSION, vnet::MOD_VERSION),
+                );
+            }
             c if c == CH_META => {
                 let Some(meta) = MetaMsg::decode(event.data) else { return };
                 let mut v = self.visuals.lock().unwrap();
@@ -3615,77 +4027,68 @@ impl Hooks for Mod {
                 v.zoom_target = None;
             }
             c if c == CH_SOUND => {
-                let d = event.data;
-                if d.len() != 25 && d.len() != 27 {
-                    return;
-                }
-                let Some(def) = self.guns_def.get(d[0] as usize) else { return };
-                let mut pos = [0.0f64; 3];
-                for (i, p) in pos.iter_mut().enumerate() {
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&d[1 + i * 8..9 + i * 8]);
-                    *p = f64::from_be_bytes(b);
-                }
-                if !pos.iter().all(|c| c.is_finite()) {
-                    return;
-                }
-                let sound_key = if d.len() == 27 { d[25] } else { 0 };
-                let silenced = d.len() == 27 && d[26] != 0;
-                let dist = (0..3).map(|i| (pos[i] - at[i]).powi(2)).sum::<f64>().sqrt();
-                let delay = ((dist / 17.0) as i32).clamp(0, 1200);
-                let r = if silenced { def.sound_radius * 0.45 } else { def.sound_radius };
-                let list: Vec<(&str, f32)> = match def.sound_set(sound_key) {
-                    Some(s) if silenced => [
-                        s.fire_3p_s.as_deref().or(s.fire_3p.as_deref()).map(|n| (n, r * 0.4)),
-                        s.far_s.as_deref().or(s.far.as_deref()).map(|n| (n, r * 0.7)),
-                        s.veryfar_s.as_deref().or(s.veryfar.as_deref()).map(|n| (n, r)),
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .collect(),
-                    Some(s) => [
-                        s.fire_3p.as_deref().map(|n| (n, r * 0.4)),
-                        s.far.as_deref().map(|n| (n, r * 0.7)),
-                        s.veryfar.as_deref().map(|n| (n, r)),
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .collect(),
-                    None => vec![(SND_FIRE, 1.0)],
-                };
-                for (sound, volume) in list {
-                    if dist < f64::from(volume) * 16.0 {
-                        let _ = host.play_local_sound(sound, pos, volume, 1.0, delay);
+                let Some(batch) = decode_sound_batch(event.data) else { return };
+                for sm in batch {
+                    let Some(def) = self.guns_def.get(sm.gun_idx as usize) else { continue };
+                    let pos = sm.pos;
+                    let dist = (0..3).map(|i| (pos[i] - at[i]).powi(2)).sum::<f64>().sqrt();
+                    let delay = ((dist / 17.0) as i32).clamp(0, 1200);
+                    let r = if sm.silenced { def.sound_radius * 0.45 } else { def.sound_radius };
+                    let list: Vec<(&str, f32)> = match def.sound_set(sm.sound_key) {
+                        Some(s) if sm.silenced => [
+                            s.fire_3p_s.as_deref().or(s.fire_3p.as_deref()).map(|n| (n, r * 0.4)),
+                            s.far_s.as_deref().or(s.far.as_deref()).map(|n| (n, r * 0.7)),
+                            s.veryfar_s.as_deref().or(s.veryfar.as_deref()).map(|n| (n, r)),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                        Some(s) => [
+                            s.fire_3p.as_deref().map(|n| (n, r * 0.4)),
+                            s.far.as_deref().map(|n| (n, r * 0.7)),
+                            s.veryfar.as_deref().map(|n| (n, r)),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                        None => vec![(SND_FIRE, 1.0)],
+                    };
+                    for (sound, volume) in list {
+                        if dist < f64::from(volume) * 16.0 {
+                            let _ = host.play_local_sound(sound, pos, volume, 1.0, delay);
+                        }
                     }
                 }
             }
             c if c == CH_TRACER => {
-                let Some(msg) = TracerMsg::decode(event.data) else { return };
-                let first = msg.flags & TRACER_FIRST != 0;
-                let is_self = msg.flags & TRACER_SELF != 0;
-                let special = msg.flags & TRACER_SPECIAL != 0;
+                let Some(batch) = decode_tracer_batch(event.data) else { return };
                 let mut v = self.visuals.lock().unwrap();
-                if v.tracers.len() >= MAX_CLIENT_TRACERS {
-                    v.tracers.remove(0);
-                }
-                v.tracers.push(ClientTracer {
-                    from: msg.from,
-                    to: msg.to,
-                    first,
-                    is_self,
-                    special,
-                    age: 0.0,
-                    ttl: TRACER_TTL_SECS,
-                });
-                if !special {
-                    self.render_fx.spawn_spark(msg.to, 4);
-                }
-                if first && !is_self && !special {
-                    if v.flashes.len() >= MAX_CLIENT_FLASHES {
-                        v.flashes.remove(0);
+                for msg in batch {
+                    let first = msg.flags & TRACER_FIRST != 0;
+                    let is_self = msg.flags & TRACER_SELF != 0;
+                    let special = msg.flags & TRACER_SPECIAL != 0;
+                    if v.tracers.len() >= MAX_CLIENT_TRACERS {
+                        v.tracers.remove(0);
                     }
-                    let seed = v.vm.flash_seed ^ (msg.from[0].to_bits() as u32) ^ (msg.from[2].to_bits() as u32);
-                    v.flashes.push(WorldFlash { pos: msg.from, age: 0.0, ttl: FLASH_TTL_SECS, seed });
+                    v.tracers.push(ClientTracer {
+                        from: msg.from,
+                        to: msg.to,
+                        first,
+                        is_self,
+                        special,
+                        age: 0.0,
+                        ttl: TRACER_TTL_SECS,
+                    });
+                    if !special {
+                        self.render_fx.spawn_spark(msg.to, 4);
+                    }
+                    if first && !is_self && !special {
+                        if v.flashes.len() >= MAX_CLIENT_FLASHES {
+                            v.flashes.remove(0);
+                        }
+                        let seed = v.vm.flash_seed ^ (msg.from[0].to_bits() as u32) ^ (msg.from[2].to_bits() as u32);
+                        v.flashes.push(WorldFlash { pos: msg.from, age: 0.0, ttl: FLASH_TTL_SECS, seed });
+                    }
                 }
             }
             c if c == CH_HIT => {
@@ -4067,6 +4470,58 @@ impl Hooks for Mod {
                 event.primitives.box_outline(*min, *max, box_col, 1.8).through_walls();
             }
         }
+        // Silah altı 3B lazer ışını: Kırmızı (2), Yeşil (3) veya IR (6, yalnız termal/NVG açıkken).
+        let ub_on = self.hud.lock().unwrap().is_some_and(|s| s.has_extra(EXTRA_UNDERBARREL_ON));
+        let ub_kind = self.visuals.lock().unwrap().meta.att[5];
+        if ub_on && self.held_gun(host).is_some() {
+            let laser_col = match ub_kind {
+                UB_RED_LASER => Some(0xEEFF_2222u32),
+                UB_GREEN_LASER => Some(0xEE22_FF44u32),
+                UB_RANGEFINDER_IR if vmode > 0 => Some(0xEE88_DDFFu32),
+                _ => None,
+            };
+            if let Some(col) = laser_col {
+                let start = cam + right * 0.16 - up * 0.10 + fwd * 0.35;
+                let mut dist = 96.0f64;
+                for step in 1..=96 {
+                    let p = cam + fwd * (step as f64);
+                    let cell = [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32];
+                    if !host.block_collision(cell).is_empty() {
+                        dist = (step as f64 - 0.3).max(0.5);
+                        break;
+                    }
+                }
+                let end = cam + fwd * dist;
+                event.primitives.line(arr(start), arr(end), col, 1.5);
+                let d = 0.05;
+                event.primitives.box_outline(
+                    [end.x - d, end.y - d, end.z - d],
+                    [end.x + d, end.y + d, end.z + d],
+                    col,
+                    2.5,
+                );
+            }
+        }
+        // G3: Diğer oyuncuların silah altı 3B lazer / IR ışınları.
+        for beam in self.client_lasers.lock().unwrap().iter() {
+            let col = match beam.kind {
+                UB_RED_LASER => Some(0xDDFF_2222u32),
+                UB_GREEN_LASER => Some(0xDD22_FF44u32),
+                UB_RANGEFINDER_IR if vmode > 0 => Some(0xDD88_DDFFu32),
+                _ => None,
+            };
+            if let Some(col) = col {
+                event.primitives.line(beam.from, beam.to, col, 1.4);
+                let d = 0.05;
+                event.primitives.box_outline(
+                    [beam.to[0] - d, beam.to[1] - d, beam.to[2] - d],
+                    [beam.to[0] + d, beam.to[1] + d, beam.to[2] + d],
+                    col,
+                    2.2,
+                );
+            }
+        }
+
         // Yaya gözlük manuel kilit (X): kırmızı 3B hedef hitbox'ı.
         if wb::feed().is_none()
             && gog.equipped
@@ -4278,6 +4733,40 @@ impl Hooks for Mod {
                 "  HIT"
             });
         }
+        if let Some(s) = *self.hud.lock().unwrap()
+            && att.underbarrel != UB_NONE
+        {
+            let ub_on = s.has_extra(EXTRA_UNDERBARREL_ON);
+            let ub_tag = match att.underbarrel {
+                UB_FLASHLIGHT => format!("  [Fener: {}]", if ub_on { "ACIK" } else { "KAPALI" }),
+                UB_RED_LASER => format!("  [Kirmizi Lazer: {}]", if ub_on { "ACIK" } else { "KAPALI" }),
+                UB_GREEN_LASER => format!("  [Yesil Lazer: {}]", if ub_on { "ACIK" } else { "KAPALI" }),
+                UB_GRENADE_LAUNCHER => "  [40mm GL: Orta Tik]".to_owned(),
+                UB_MASTERKEY => "  [Masterkey 12G: Orta Tik]".to_owned(),
+                UB_RANGEFINDER_IR => {
+                    if ub_on {
+                        let mut rng_m = ">150m".to_owned();
+                        if let Some(p) = host.player() {
+                            let eye = Vec3::new(p.x, p.y + 1.62, p.z);
+                            let fwd = view_vector(p.yaw, p.pitch);
+                            for step in 1..=150 {
+                                let pt = eye + fwd * (step as f64);
+                                let cell = [pt.x.floor() as i32, pt.y.floor() as i32, pt.z.floor() as i32];
+                                if !host.block_collision(cell).is_empty() {
+                                    rng_m = format!("{step}m");
+                                    break;
+                                }
+                            }
+                        }
+                        format!("  [IR MESAFE: {rng_m}]")
+                    } else {
+                        "  [IR/Mesafe: KAPALI]".to_owned()
+                    }
+                }
+                _ => String::new(),
+            };
+            text.push_str(&ub_tag);
+        }
         let w = host.text_width(&text) + 8.0;
         let h = 14.0;
         let (x, y) = event.corners.place(Corner::BottomRight, w, h);
@@ -4294,7 +4783,7 @@ impl Hooks for Mod {
             let mut lines = vec![
                 format!("Silah Lv.{} ({}/{} XP)", meta.level, meta.xp, GunProgression::xp_needed(meta.level)),
             ];
-            for slot in 0..5u8 {
+            for slot in 0..6u8 {
                 let mark = if slot == att_cursor { ">" } else { " " };
                 let sup = def.supported_att[slot as usize].len() > 1;
                 let part = if sup {
@@ -4307,14 +4796,14 @@ impl Hooks for Mod {
             if !any_sup {
                 lines.push("Bu silah eklenti desteklemiyor".to_string());
             } else {
-                lines.push("[Z/X: Slot] [C: Degistir] [B: Kapat]".to_string());
+                lines.push("[Z/X: Slot] [C: Degistir] [Orta Tik: Silah Alti] [B: Kapat]".to_string());
             }
             let box_w = lines.iter().map(|l| host.text_width(l)).fold(150.0f32, f32::max) + 12.0;
             let box_h = lines.len() as f32 * 11.0 + 8.0;
             let (bx, by) = event.corners.place(Corner::TopLeft, box_w, box_h);
             host.fill(&mut *event.batch, [bx, by, box_w, box_h], 0xA000_0000);
             for (i, line) in lines.iter().enumerate() {
-                let is_slot_row = (1..=5).contains(&i);
+                let is_slot_row = (1..=6).contains(&i);
                 let row_sup = !is_slot_row || def.supported_att[i - 1].len() > 1;
                 let lc = if i == 0 {
                     0x55_FF_55

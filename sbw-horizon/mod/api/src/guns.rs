@@ -87,7 +87,7 @@ pub struct GunDef {
     pub ads_rot: [f32; 3],
     pub hide_crosshair_when_zoom: bool,
     pub flare_size: f32,
-    pub supported_att: [Vec<u8>; 5],
+    pub supported_att: [Vec<u8>; 6],
     pub kick: KickProfile,
 }
 
@@ -146,7 +146,7 @@ pub fn gun_table() -> Vec<GunDef> {
         ads_rot: [0.0; 3],
         hide_crosshair_when_zoom: true,
         flare_size: 0.35,
-        supported_att: [vec![0], vec![0], vec![0], vec![0], vec![0]],
+        supported_att: [vec![0], vec![0], vec![0], vec![0], vec![0], vec![0, 1, 2, 3, 4, 5, 6]],
         kick: KickProfile::default_rifle(),
     }];
 
@@ -182,6 +182,7 @@ pub fn gun_table() -> Vec<GunDef> {
         } else {
             [entry.ads_offset; 4]
         };
+        let ub_sup = if entry.id == "repair_tool" { vec![0] } else { vec![0, 1, 2, 3, 4, 5, 6] };
         let supported_att = if entry.supported_att.len() == 5 {
             [
                 entry.supported_att[0].clone(),
@@ -189,9 +190,10 @@ pub fn gun_table() -> Vec<GunDef> {
                 entry.supported_att[2].clone(),
                 entry.supported_att[3].clone(),
                 entry.supported_att[4].clone(),
+                ub_sup,
             ]
         } else {
-            [vec![0], vec![0], vec![0], vec![0], vec![0]]
+            [vec![0], vec![0], vec![0], vec![0], vec![0], ub_sup]
         };
         let mut kick = KickProfile::for_gun(&entry.gun_type, data.recoil_x, data.recoil_y, data.damage, data.weight);
         if matches!(entry.gun_type.as_str(), "DirectLauncher" | "CurvedLauncher") {

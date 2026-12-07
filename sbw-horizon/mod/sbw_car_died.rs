@@ -24,10 +24,7 @@ fn sbw_car_died(
     crate::game::sbw_world::forget_vehicle(m.id);
     crate::game::sbw_car_inventory::on_death(game, m);
     let pos = [m.position.x, m.position.y + 1.0, m.position.z];
-    let dim = game
-        .native_acting_player()
-        .map(|p| p.dimension)
-        .unwrap_or_else(|| "minecraft:overworld".to_owned());
+    let dim = game.dim.id().to_owned();
     let _ = game.native_explode(&dim, pos, 2.5, false, crate::game::native_explosions::NativeBlast::Keep);
     crate::game::sbw_world::push_wreck_blast(&dim, pos);
     std::ops::ControlFlow::Continue(())

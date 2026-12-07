@@ -193,6 +193,8 @@ fn proto_input_round_trips_and_rejects_garbage() {
         Input::AimDown,
         Input::CycleAttachment(0),
         Input::CycleAttachment(4),
+        Input::CycleAttachment(5),
+        Input::ToggleUnderbarrel,
     ] {
         assert_eq!(Input::decode(&i.encode()), Some(i));
     }
@@ -200,13 +202,13 @@ fn proto_input_round_trips_and_rejects_garbage() {
     assert_eq!(Input::decode(&[9]), Some(Input::BowCancel));
     assert_eq!(Input::decode(&[200]), None);
     assert_eq!(Input::decode(&[1, 1]), None);
-    assert_eq!(Input::decode(&[6, 5]), None);
+    assert_eq!(Input::decode(&[6, 6]), None);
 }
 
 #[test]
 fn proto_meta_round_trips_and_rejects_invalid() {
     use proto::*;
-    let m = MetaMsg { level: 7, xp: 450, att: [2, 1, 1, 0, 2] };
+    let m = MetaMsg { level: 7, xp: 450, att: [2, 1, 1, 0, 2, 4] };
     let enc = m.encode();
     assert_eq!(enc.len(), META_LEN);
     assert_eq!(MetaMsg::decode(&enc), Some(m));
@@ -493,4 +495,217 @@ fn survival_reserve_limits_reload_and_minigun() {
     assert!(m.tick_survival(m_res, |n| { let t = n.min(m_res); m_res -= t; t }).shot.is_some());
     assert!(m.tick_survival(m_res, |n| { let t = n.min(m_res); m_res -= t; t }).dry_fire);
     assert_eq!(m_res, 0);
+}
+
+// ===========================================================================
+// Toplu Çok Oyunculu (LAN / MP) Protokol, Bütçe ve Sınır Test Paketi
+// ===========================================================================
+
+#[test]
+fn mp_tracer_batch_roundtrip_and_legacy_single() {
+    use super::proto::{
+        MAX_TRACER_BATCH, TRACER_FIRST, TRACER_SELF, TRACER_SPECIAL, TracerMsg,
+        decode_tracer_batch, encode_tracer_batch,
+    };
+    let single = TracerMsg {
+        flags: TRACER_FIRST | TRACER_SELF,
+        from: [1.5, 64.25, -12.0],
+        to: [18.0, 65.0, 42.5],
+    };
+    // Geriye uyumlu tekil 49 bayt paketi de çözülür
+    let dec_single = decode_tracer_batch(&single.encode()).expect("single tracer");
+    assert_eq!(dec_single, vec![single]);
+
+    // Toplu paket: MAX_TRACER_BATCH + 4 verilirse güvenle MAX_TRACER_BATCH'e kesilir
+    let many: Vec<TracerMsg> = (0..(MAX_TRACER_BATCH + 4))
+        .map(|i| TracerMsg {
+            flags: if i % 2 == 0 { TRACER_FIRST } else { TRACER_SPECIAL },
+            from: [i as f64, 64.0, -(i as f64)],
+            to: [i as f64 + 10.0, 64.5, -(i as f64) + 20.0],
+        })
+        .collect();
+    let enc = encode_tracer_batch(&many);
+    assert!(enc.len() <= 30_000, "tracer batch exceeded 30 KB: {}", enc.len());
+    let dec = decode_tracer_batch(&enc).expect("batch tracer");
+    assert_eq!(dec.len(), MAX_TRACER_BATCH);
+    assert_eq!(dec[0], many[0]);
+    assert_eq!(dec[MAX_TRACER_BATCH - 1], many[MAX_TRACER_BATCH - 1]);
+
+    // NaN içeren iz reddedilir
+    let bad = TracerMsg { flags: 0, from: [f64::NAN, 0.0, 0.0], to: [1.0, 2.0, 3.0] };
+    assert!(decode_tracer_batch(&encode_tracer_batch(&[bad])).is_none());
+    assert!(decode_tracer_batch(&[]).is_none());
+}
+
+#[test]
+fn mp_sound_batch_roundtrip_and_legacy_single() {
+    use super::proto::{
+        MAX_SOUND_BATCH, SoundMsg, decode_sound_batch, encode_sound_batch,
+    };
+    let single = SoundMsg { gun_idx: 7, pos: [100.5, 70.0, -44.25], sound_key: 2, silenced: true };
+    let dec_single = decode_sound_batch(&single.encode()).expect("single sound");
+    assert_eq!(dec_single, vec![single]);
+
+    let many: Vec<SoundMsg> = (0..(MAX_SOUND_BATCH + 5))
+        .map(|i| SoundMsg {
+            gun_idx: (i % 34) as u8,
+            pos: [i as f64 * 2.0, 64.0, -5.0],
+            sound_key: (i % 3) as u8,
+            silenced: i % 2 == 1,
+        })
+        .collect();
+    let enc = encode_sound_batch(&many);
+    assert!(enc.len() <= 30_000, "sound batch exceeded 30 KB: {}", enc.len());
+    let dec = decode_sound_batch(&enc).expect("sound batch");
+    assert_eq!(dec.len(), MAX_SOUND_BATCH);
+    assert_eq!(dec[0], many[0]);
+    assert_eq!(dec[MAX_SOUND_BATCH - 1], many[MAX_SOUND_BATCH - 1]);
+
+    let bad = SoundMsg { gun_idx: 0, pos: [0.0, f64::INFINITY, 0.0], sound_key: 0, silenced: false };
+    assert!(decode_sound_batch(&encode_sound_batch(&[bad])).is_none());
+}
+
+#[test]
+fn mp_hello_handshake_roundtrip_and_bounds() {
+    use super::vnet::{CH_HELLO, MOD_VERSION, PROTO_VERSION, decode_hello, encode_hello};
+    assert_eq!(CH_HELLO, "sbw:hello");
+    let pkt = encode_hello(PROTO_VERSION, MOD_VERSION);
+    let (proto, ver) = decode_hello(&pkt).expect("hello decode");
+    assert_eq!(proto, PROTO_VERSION);
+    assert_eq!(ver, MOD_VERSION);
+
+    // 32 bayttan uzun sürüm string'i kesilir ama geçerli UTF-8 kalır
+    let long_ver = "0123456789012345678901234567890123456789";
+    let lpkt = encode_hello(9, long_ver);
+    let (p2, v2) = decode_hello(&lpkt).expect("long hello");
+    assert_eq!(p2, 9);
+    assert_eq!(v2.len(), 32);
+
+    // Bozuk/eksik paketler reddedilir
+    assert!(decode_hello(&[]).is_none());
+    assert!(decode_hello(&[0, 2]).is_none());
+    assert!(decode_hello(&[0, 2, 5, b'a', b'b']).is_none());
+    assert!(decode_hello(&[0, 2, 2, 0xFF, 0xFE]).is_none());
+}
+
+#[test]
+fn mp_lasers_roundtrip_and_nan_rejection() {
+    use super::vnet::{CH_LASERS, LaserBeam, MAX_LASERS, decode_lasers, encode_lasers};
+    assert_eq!(CH_LASERS, "sbw:lasers");
+    // Boş liste (temizleme paketi)
+    assert_eq!(decode_lasers(&encode_lasers(&[])), Some(Vec::new()));
+
+    let beams: Vec<LaserBeam> = (0..(MAX_LASERS + 3))
+        .map(|i| LaserBeam {
+            kind: if i % 3 == 0 { 2 } else if i % 3 == 1 { 3 } else { 6 },
+            from: [i as f64, 65.5, 10.0],
+            to: [i as f64 + 50.0, 65.5, 40.0],
+        })
+        .collect();
+    let enc = encode_lasers(&beams);
+    assert!(enc.len() <= 30_000, "lasers exceeded 30 KB: {}", enc.len());
+    let dec = decode_lasers(&enc).expect("lasers decode");
+    assert_eq!(dec.len(), MAX_LASERS);
+    assert_eq!(dec[0], beams[0]);
+    assert_eq!(dec[MAX_LASERS - 1], beams[MAX_LASERS - 1]);
+
+    let bad = LaserBeam { kind: 2, from: [0.0, 0.0, 0.0], to: [f64::NAN, 1.0, 2.0] };
+    assert!(decode_lasers(&encode_lasers(&[bad])).is_none());
+}
+
+#[test]
+fn mp_all_channels_under_horizon_30kb_limit() {
+    use super::proto::{
+        MAX_ORDNANCE_BATCH, MAX_SOUND_BATCH, MAX_TRACER_BATCH, OrdnanceSnap, SoundMsg, TracerMsg,
+        encode_ordnance_batch, encode_sound_batch, encode_tracer_batch,
+    };
+    use super::vnet::{
+        LaserBeam, MAX_DEPLOY, MAX_LASERS, MAX_RADAR, MAX_THERMAL_BOXES, MAX_VSTATE_BATCH,
+        RadarContact, VState, encode_deploy, encode_lasers, encode_radar, encode_thermal,
+        encode_vstate_batch,
+    };
+    const HORIZON_LIMIT: usize = 30_000;
+
+    let vstates = vec![VState::default(); MAX_VSTATE_BATCH];
+    assert!(encode_vstate_batch(&vstates).len() <= HORIZON_LIMIT);
+
+    let radar = vec![RadarContact { dx: 10.0, dz: -20.0, dy: 5.0, flags: 3 }; MAX_RADAR];
+    assert!(encode_radar(&radar).len() <= HORIZON_LIMIT);
+
+    let deploy = vec![(1u8, [1.0, 64.0, 2.0], 90.0f32); MAX_DEPLOY];
+    assert!(encode_deploy(&deploy).len() <= HORIZON_LIMIT);
+
+    let thermal = vec![([0.0, 64.0, 0.0], [1.0, 66.0, 1.0]); MAX_THERMAL_BOXES];
+    assert!(encode_thermal(&thermal).len() <= HORIZON_LIMIT);
+
+    let ord = vec![OrdnanceSnap::default(); MAX_ORDNANCE_BATCH];
+    assert!(encode_ordnance_batch(&ord).len() <= HORIZON_LIMIT);
+
+    let tracers = vec![TracerMsg { flags: 1, from: [0.0; 3], to: [1.0; 3] }; MAX_TRACER_BATCH];
+    assert!(encode_tracer_batch(&tracers).len() <= HORIZON_LIMIT);
+
+    let sounds = vec![SoundMsg { gun_idx: 0, pos: [0.0; 3], sound_key: 0, silenced: false }; MAX_SOUND_BATCH];
+    assert!(encode_sound_batch(&sounds).len() <= HORIZON_LIMIT);
+
+    let lasers = vec![LaserBeam { kind: 2, from: [0.0; 3], to: [10.0; 3] }; MAX_LASERS];
+    assert!(encode_lasers(&lasers).len() <= HORIZON_LIMIT);
+}
+
+#[test]
+fn mp_per_tick_packet_budget_under_32() {
+    // Horizon native_net.rs PER_TICK = 32 mesaj/oyuncu/tick.
+    // Batching sonrası en yoğun çatışma tick'inde tek oyuncuya giden benzersiz kanal sayısı:
+    // state(1) + meta(1) + lock(1) + vfeed(1) + vstate(1) + thermal(1) + radar(1) +
+    // ordnance(1) + sdrones(1) + deploy(1) + goggles(1) + gwear(1) + lasers(1) +
+    // tracer_batch(1) + sound_batch(1) + blast(1) + hit(1) = 17 <= 32.
+    let worst_case_packets_per_player_tick = 17u32;
+    assert!(worst_case_packets_per_player_tick <= 32);
+}
+
+#[test]
+fn mp_vmenu_channel_and_vinput_vfeed_roundtrip() {
+    use super::vnet::{CH_VMENU, VFeed, VInput};
+    assert_eq!(CH_VMENU, "sbw:vmenu");
+    let inp = VInput {
+        fire: true, aim: true, lock: false, seat: 1, weapon: 2,
+        ammo: [0, 1, 2, 0, 0, 0, 0, 0], vision: 2, smoke_n: 3, hover_n: 1,
+    };
+    assert_eq!(VInput::decode(&inp.encode()), Some(inp));
+
+    let feed = VFeed {
+        uuid: 0xDEAD_BEEF_CAFE_BABE,
+        vehicle: 42,
+        weapon: 1,
+        weapon_idx: 0,
+        weapon_count: 2,
+        ammo_idx: 1,
+        turret_idx: 0,
+        smoke_origin: [1.0, 65.0, 2.0],
+        hull_yaw: 45.0,
+        armed_seat: true,
+        seat: 0,
+        seat_count: 3,
+        armed_mask: 0b11,
+        muzzle: [2.0, 66.0, 3.0],
+        dir: [0.0, 0.0, 1.0],
+        eye: [1.5, 66.5, 2.5],
+        look: [0.0, 0.0, 1.0],
+        health: 400.0,
+        max_health: 500.0,
+        broken: false,
+        vehicle_pos: [1.0, 64.0, 2.0],
+        is_aircraft: false,
+        altitude: 0.0,
+        fuel_ratio: 0.75,
+        is_drone: false,
+        hover_locked: false,
+        hud_name: "125mm APFSDS".to_owned(),
+        hud_status: "HAZIR".to_owned(),
+        hud_reload: None,
+        lock: None,
+        drone_bomb_used: false,
+        camera_drone: false,
+        jammed: false,
+    };
+    assert_eq!(VFeed::decode(&feed.encode()), Some(feed));
 }

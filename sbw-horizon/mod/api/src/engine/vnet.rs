@@ -3,6 +3,35 @@
 
 /// İstemci -> sunucu: binerken her tick araç girdisi.
 pub const CH_VINPUT: &str = "sbw:vinput";
+/// İstemci -> sunucu: binilen aracın envanter menüsünü aç (`G` tuşu; LAN uyumlu).
+pub const CH_VMENU: &str = "sbw:vmenu";
+/// Çift yönlü el sıkışma: protokol ve mod sürümü doğrulaması (LAN uyum kontrolü).
+pub const CH_HELLO: &str = "sbw:hello";
+pub const PROTO_VERSION: u16 = 2;
+pub const MOD_VERSION: &str = "0.2.2";
+
+pub fn encode_hello(proto: u16, ver: &str) -> Vec<u8> {
+    let vb = ver.as_bytes();
+    let n = vb.len().min(32);
+    let mut out = Vec::with_capacity(3 + n);
+    out.extend_from_slice(&proto.to_be_bytes());
+    out.push(n as u8);
+    out.extend_from_slice(&vb[..n]);
+    out
+}
+
+pub fn decode_hello(d: &[u8]) -> Option<(u16, String)> {
+    if d.len() < 3 {
+        return None;
+    }
+    let proto = u16::from_be_bytes([d[0], d[1]]);
+    let n = usize::from(d[2]);
+    if n > 32 || d.len() != 3 + n {
+        return None;
+    }
+    let ver = std::str::from_utf8(&d[3..3 + n]).ok()?.to_owned();
+    Some((proto, ver))
+}
 /// Sunucu -> binici: besleme + HUD satırı + manuel kilit.
 pub const CH_VFEED: &str = "sbw:vfeed";
 /// Sunucu -> yakındaki oyuncular: araç görsel durumları.
@@ -22,6 +51,58 @@ pub const RADAR_PLAYER: u8 = 8;
 
 /// Sunucu -> aynı boyuttaki oyuncular: yerleştirilmiş C4/mayınlar.
 pub const CH_DEPLOY: &str = "sbw:deploy";
+/// Sunucu -> aynı boyuttaki diğer oyuncular: silah altı 3B lazer / IR ışınları (G3).
+pub const CH_LASERS: &str = "sbw:lasers";
+pub const MAX_LASERS: usize = 32;
+pub const LASER_LEN: usize = 1 + 24 + 24;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LaserBeam {
+    pub kind: u8,
+    pub from: [f64; 3],
+    pub to: [f64; 3],
+}
+
+pub fn encode_lasers(items: &[LaserBeam]) -> Vec<u8> {
+    let n = items.len().min(MAX_LASERS);
+    let mut out = Vec::with_capacity(1 + n * LASER_LEN);
+    out.push(n as u8);
+    for it in &items[..n] {
+        out.push(it.kind);
+        for c in it.from {
+            out.extend_from_slice(&c.to_be_bytes());
+        }
+        for c in it.to {
+            out.extend_from_slice(&c.to_be_bytes());
+        }
+    }
+    out
+}
+
+pub fn decode_lasers(d: &[u8]) -> Option<Vec<LaserBeam>> {
+    let n = usize::from(*d.first()?);
+    if n > MAX_LASERS || d.len() != 1 + n * LASER_LEN {
+        return None;
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let s = &d[1 + i * LASER_LEN..1 + (i + 1) * LASER_LEN];
+        let kind = s[0];
+        let mut from = [0.0f64; 3];
+        let mut to = [0.0f64; 3];
+        for j in 0..3 {
+            let a = f64::from_be_bytes(s[1 + j * 8..9 + j * 8].try_into().ok()?);
+            let b = f64::from_be_bytes(s[25 + j * 8..33 + j * 8].try_into().ok()?);
+            if !a.is_finite() || !b.is_finite() {
+                return None;
+            }
+            from[j] = a;
+            to[j] = b;
+        }
+        out.push(LaserBeam { kind, from, to });
+    }
+    Some(out)
+}
 
 pub const MAX_TURRETS: usize = 4;
 /// `sbw:deploy` en çok öğe (29 bayt/öğe).

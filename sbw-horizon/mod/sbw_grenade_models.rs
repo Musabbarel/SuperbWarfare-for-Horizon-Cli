@@ -47,6 +47,17 @@ pub fn update_goggles(list: Vec<([f64; 3], f32, f32)>) {
     *GOGGLES.lock().unwrap() = list;
 }
 
+/// İstemci: boyut değişiminde veya dünyadan çıkışta hayalet modelleri temizler (G8).
+pub fn clear_all() {
+    *MODELS.lock().unwrap() = None;
+    *SHELLS.lock().unwrap() = None;
+    *ROCKETS.lock().unwrap() = None;
+    *DRONES.lock().unwrap() = None;
+    *SENSOR_DRONES.lock().unwrap() = None;
+    PLACED.lock().unwrap().clear();
+    GOGGLES.lock().unwrap().clear();
+}
+
 fn update_cache(slot: &Mutex<Option<ModelFrames>>, snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
     let now = Instant::now();
     let mut cache = slot.lock().unwrap();

@@ -35,9 +35,9 @@ pub use horizon_client::game::sbw_world::add_camera_kick;
 /// Arac/taret beslemesi (mod/sbw_world.rs `VehicleFeed`): mixin yazar, api okur.
 pub use horizon_client::game::sbw_world::{
     EffectZone, VehicleFeed, VehicleInput, VehicleView, add_effect_zone, effect_zones, block_pierce, broken_positions,
-    client_input, feed, feed_for, feed_vehicle, feeds, forget_player, input, is_broken, last_vehicle, linked_drone,
-    mark_turret_shot, player_name, queue_heal_player, queue_repair, queue_vehicle_consume, request_drone_toggle, set_client_feed, set_input,
-    take_smoke, take_vstates, MOD_KEYS, queue_light, queue_camera_drone, take_wreck_blasts, client_view, apply_client_vstates, VehicleState, with_client_input,
+    clear_client_state, client_input, feed, feed_for, feed_vehicle, feeds, forget_player, input, is_broken, last_vehicle, linked_drone,
+    mark_turret_shot, player_name, queue_heal_player, queue_repair, queue_vehicle_consume, queue_vehicle_menu, request_drone_toggle, set_client_feed, set_input,
+    take_forgotten_vehicles, take_smoke, take_vstates, MOD_KEYS, queue_light, queue_camera_drone, take_wreck_blasts, client_view, apply_client_vstates, VehicleState, with_client_input,
 };
 
 /// Sorgu kutusu ekler/gunceller (`id` anahtar). Bir sonraki seviye tick'inden itibaren toplanir.
