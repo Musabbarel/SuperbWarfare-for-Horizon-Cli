@@ -78,7 +78,6 @@ struct ManifestEntry {
 pub struct GunDef {
     pub id: String,
     pub item: String,
-    pub gun_type: String,
     pub data: GunData,
     pub sounds: Option<GunSounds>,
     pub mode_sounds: Vec<ModeSoundsEntry>,
@@ -138,7 +137,6 @@ pub fn gun_table() -> Vec<GunDef> {
     let mut out = vec![GunDef {
         id: "hello_gun".to_string(),
         item: "sbw:hello_gun".to_string(),
-        gun_type: "Test".to_string(),
         data: hello,
         sounds: None,
         mode_sounds: Vec::new(),
@@ -217,7 +215,6 @@ pub fn gun_table() -> Vec<GunDef> {
         out.push(GunDef {
             id: entry.id,
             item: entry.item,
-            gun_type: entry.gun_type,
             data,
             sounds: Some(entry.sounds),
             mode_sounds: entry.mode_sounds,

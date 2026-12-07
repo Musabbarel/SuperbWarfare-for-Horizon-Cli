@@ -3,7 +3,7 @@
 # (docs/native-mods.md "Trait mods (draft)", crates/cargo-horizon-mod/template/native/horizon-mixin.toml)
 [mod]
 id = "sbw"          # horizon-native.json `id`, mixins/<id>/ ve content horizon-mod.toml `id` ile AYNI olmali
-version = "0.0.1"
+version = "0.1.0"
 
 # PINLI (14-hasar-mixin.md): sbw_world.rs Game'in ic API'lerini (mobs, lan, as_guest, hurt_player_from...)
 # kullanir; bunlar hook sozlesmesi degil, her commit'te degisebilir (docs/native-mods.md:3584-3586).
@@ -89,6 +89,34 @@ id = "car_drive_engine"
 file = "crates/horizon-client/src/mobs.rs"
 name = "sbw_car_drive_engine"
 source = "sbw_car_drive_engine.rs"
+visibility = "pub"
+
+[[module]]
+id = "track"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_track"
+source = "sbw_track.rs"
+visibility = "pub"
+
+[[module]]
+id = "boat"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_boat"
+source = "sbw_boat.rs"
+visibility = "pub"
+
+[[module]]
+id = "aircraft"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_aircraft"
+source = "sbw_aircraft.rs"
+visibility = "pub"
+
+[[module]]
+id = "vehicle_weapon"
+file = "crates/horizon-client/src/mobs.rs"
+name = "sbw_vehicle_weapon"
+source = "sbw_vehicle_weapon.rs"
 visibility = "pub"
 
 [[module]]
@@ -283,15 +311,27 @@ bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
 ]
 
-# Arac olunce envanter yere dusar (creatures.rs:1342 mob_died).
+# Arac olunce: once broken state (%10 enkaz cani), enkaz cani da bitince patlama + envanter dusmesi (creatures.rs:1342 mob_died).
 [[injection]]
 id = "car_died"
 target = "horizon_client::game::creatures::Game<'_>::mob_died"
 kind = "HEAD"
+cancellable = true
 helper = "sbw_car_died.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
   { name = "m", ty = "&horizon_client::mobs::Mob", value = "m" },
+]
+
+# Kapali arac/tank koltuklarinda oyuncunun 3. sahis modeli disari tasmasin (perspective.rs:595 player_model_shown).
+[[injection]]
+id = "player_visible"
+target = "horizon_client::game::perspective::Game<'_>::player_model_shown"
+kind = "HEAD"
+cancellable = true
+helper = "sbw_player_visible.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
 ]
 
 # # E_UNSUPPORTED_MACRO: mob_to_nbt RETURN olmuyor, baska yol gerek
@@ -321,4 +361,28 @@ bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
   { name = "key", ty = "&str", value = "key" },
   { name = "pressed", ty = "bool", value = "pressed" },
+]
+
+# Silahli koltukta fare tekerlegi: silah degistirir ve hotbar'i kaydirmaz (native-hooks.json "wheel", cancel/claimed).
+[[injection]]
+id = "car_wheel"
+hook = "wheel"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_car_wheel.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "steps", ty = "f32", value = "steps" },
+  { name = "claimed", ty = "&mut bool", value = "&mut *claimed" },
+]
+
+# Sunucu kapanışı (native-hooks.json "server_stopping" v1, side server): ışık dronu bloklarını kayıttan önce söndürür.
+[[injection]]
+id = "server_stop_lights"
+hook = "server_stopping"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_server_stop.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]

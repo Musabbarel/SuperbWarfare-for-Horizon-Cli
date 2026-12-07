@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "  W",
+    "  S"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:oak_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "sbw:m_1911",
+    "count": 1
+  }
+}

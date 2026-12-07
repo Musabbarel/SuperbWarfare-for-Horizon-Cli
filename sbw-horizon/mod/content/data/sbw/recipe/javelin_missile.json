@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "ITI",
+    "AGA"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "T": "minecraft:tnt",
+    "A": "minecraft:gold_ingot",
+    "G": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "sbw:javelin_missile",
+    "count": 1
+  }
+}

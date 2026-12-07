@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "ITI",
+    "RGR"
+  ],
+  "key": {
+    "P": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "T": "minecraft:tnt",
+    "R": "minecraft:redstone",
+    "G": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "sbw:medium_anti_air_missile",
+    "count": 1
+  }
+}

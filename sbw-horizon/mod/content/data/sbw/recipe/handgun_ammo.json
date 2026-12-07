@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " G ",
+    " C "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "G": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "sbw:handgun_ammo",
+    "count": 16
+  }
+}

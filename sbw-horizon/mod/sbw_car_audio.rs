@@ -27,6 +27,9 @@ impl Game<'_> {
         let Some(def) = vehicle(&car.kind.id) else {
             return;
         };
+        if def.engine_sound.is_empty() || crate::game::sbw_world::client_broken(car.id) {
+            return;
+        }
         let id = car.id;
         let at = [car.position.x, car.position.y, car.position.z];
         if self.native_play_local_sound(def.engine_sound, at, 0.55, 1.0, 0) {

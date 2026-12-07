@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "GCG",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gunpowder",
+    "C": "minecraft:coal"
+  },
+  "result": {
+    "id": "sbw:m18_smoke_grenade",
+    "count": 2
+  }
+}

@@ -2470,5 +2470,438 @@
         "stream": false
       }
     ]
+  },
+  "t_90a_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/t_90a/t_90a_engine"
+      }
+    ]
+  },
+  "t_90a_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/t_90a/t_90a_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "t_90a_reload": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/t_90a/t_90a_reload",
+        "stream": false
+      }
+    ]
+  },
+  "coax_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/common/coax_fire_1p"
+      }
+    ]
+  },
+  "decoy_release": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/common/decoy_release",
+        "stream": false
+      }
+    ]
+  },
+  "yx_100_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/yx_100/yx_100_engine"
+      }
+    ]
+  },
+  "m_1a_2_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/m_1a_2/m_1a_2_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "m_1a_2_reload": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/m_1a_2/m_1a_2_reload",
+        "stream": false
+      }
+    ]
+  },
+  "ztz_99a_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/ztz_99a/ztz_99a_engine"
+      }
+    ]
+  },
+  "ztz_99a_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/ztz_99a/ztz_99a_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ztz_99a_reload": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/ztz_99a/ztz_99a_reload",
+        "stream": false
+      }
+    ]
+  },
+  "speedboat_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "stream": false,
+        "name": "sbw:vehicle/speedboat/speedboat_engine"
+      }
+    ]
+  },
+  "tiny_speedboat_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 32,
+        "stream": false,
+        "name": "sbw:vehicle/tiny_speedboat/tiny_speedboat_engine"
+      }
+    ]
+  },
+  "bmp_2_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/bmp_2/bmp_2_engine"
+      }
+    ]
+  },
+  "bmp_2_cannon_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/bmp_2/bmp_2_cannon_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "bradley_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/bradley/bradley_engine"
+      }
+    ]
+  },
+  "bradley_cannon_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/bradley/bradley_cannon_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "lav_150_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/lav_150/lav_150_engine"
+      }
+    ]
+  },
+  "lav_150_cannon_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/lav_150/lav_150_cannon_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "truck_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/truck/truck_engine"
+      }
+    ]
+  },
+  "lav_ad_fire": {
+    "sounds": [
+      {
+        "attenuation_distance": 256,
+        "stream": true,
+        "name": "sbw:vehicle/lav_ad/lav_ad_fire"
+      }
+    ]
+  },
+  "yx_100_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/yx_100/yx_100_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ah_6_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 384,
+        "stream": true,
+        "name": "sbw:vehicle/ah_6/ah_6_engine"
+      }
+    ]
+  },
+  "ah_6_cannon_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/ah_6/ah_6_cannon_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "mi_28_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 384,
+        "stream": true,
+        "name": "sbw:vehicle/mi_28/mi_28_engine"
+      }
+    ]
+  },
+  "mi_28_cannon_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/mi_28/mi_28_cannon_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "a_10a_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 768,
+        "stream": true,
+        "name": "sbw:vehicle/a_10a/a_10a_engine"
+      }
+    ]
+  },
+  "a_10a_fire": {
+    "sounds": [
+      {
+        "attenuation_distance": 512,
+        "stream": true,
+        "name": "sbw:vehicle/a_10a/a_10a_fire"
+      }
+    ]
+  },
+  "plz_05_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/plz_05/plz_05_engine"
+      }
+    ]
+  },
+  "plz_05_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/plz_05/plz_05_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "plz_05_reload": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/plz_05/plz_05_reload",
+        "stream": false
+      }
+    ]
+  },
+  "prism_tank_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "stream": true,
+        "name": "sbw:vehicle/prism_tank/prism_tank_engine"
+      }
+    ]
+  },
+  "prism_tank_fire_high_3p": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/prism_tank/prism_tank_fire_high_3p",
+        "stream": false
+      }
+    ]
+  },
+  "ac_130h_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 768,
+        "stream": true,
+        "name": "sbw:vehicle/ac_130h/ac_130h_engine"
+      }
+    ]
+  },
+  "ju_87_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 512,
+        "stream": true,
+        "name": "sbw:vehicle/ju_87/ju_87_engine"
+      }
+    ]
+  },
+  "stuka": {
+    "sounds": [
+      {
+        "attenuation_distance": 1024,
+        "stream": true,
+        "name": "sbw:vehicle/common/stuka"
+      }
+    ]
+  },
+  "kirov_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 128,
+        "stream": true,
+        "name": "sbw:vehicle/kirov/kirov_engine"
+      }
+    ]
+  },
+  "drone_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "stream": false,
+        "name": "sbw:vehicle/drone/drone_engine"
+      }
+    ]
+  },
+  "yx_100_swarm_drone_release": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/yx_100/yx_100_swarm_drone_release",
+        "stream": false
+      }
+    ]
+  },
+  "happiest_ghast_missile_fire": {
+    "sounds": [
+      {
+        "stream": false,
+        "name": "sbw:vehicle/happiest_ghast/happiest_ghast_missile_fire"
+      }
+    ]
+  },
+  "happiest_ghast_kalibr_missile_fire": {
+    "sounds": [
+      {
+        "stream": false,
+        "name": "sbw:vehicle/happiest_ghast/happiest_ghast_kalibr_missile_fire"
+      }
+    ]
+  },
+  "kv_16_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 384,
+        "stream": true,
+        "name": "sbw:vehicle/kv_16/kv_16_engine"
+      }
+    ]
+  },
+  "wheel_chair_engine": {
+    "sounds": [
+      {
+        "stream": true,
+        "name": "sbw:vehicle/wheel_chair/wheel_chair_engine"
+      }
+    ]
+  },
+  "wheel_chair_jump": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/wheel_chair/wheel_chair_jump",
+        "stream": false
+      }
+    ]
+  },
+  "mortar_fire": {
+    "sounds": [
+      {
+        "name": "sbw:mortar_fire",
+        "stream": false
+      }
+    ]
+  },
+  "mortar_load": {
+    "sounds": [
+      {
+        "name": "sbw:mortar_load",
+        "stream": false
+      }
+    ]
+  },
+  "annihilator_fire_3p": {
+    "sounds": [
+      {
+        "name": "sbw:annihilator/annihilator_fire_3p",
+        "stream": false
+      }
+    ]
+  },
+  "annihilator_fire_1p": {
+    "sounds": [
+      {
+        "name": "sbw:annihilator/annihilator_fire_1p",
+        "stream": false
+      }
+    ]
+  },
+  "waveforce_tower_fire": {
+    "sounds": [
+      {
+        "name": "sbw:waveforce_tower/waveforce_tower_fire_1",
+        "stream": false
+      },
+      {
+        "name": "sbw:waveforce_tower/waveforce_tower_fire_2",
+        "stream": false
+      },
+      {
+        "name": "sbw:waveforce_tower/waveforce_tower_fire_3",
+        "stream": false
+      },
+      {
+        "name": "sbw:waveforce_tower/waveforce_tower_fire_4",
+        "stream": false
+      }
+    ]
+  },
+  "tom_6_engine": {
+    "sounds": [
+      {
+        "name": "sbw:vehicle/tom_6/tom_6_engine",
+        "stream": false
+      }
+    ]
   }
 }

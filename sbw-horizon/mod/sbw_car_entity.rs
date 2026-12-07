@@ -1,5 +1,6 @@
 use super::Game;
-use horizon_client::mobs::sbw_vehicle_defs::{VehicleDef, car_bounds, vehicle};
+use horizon_client::blocks::Fluid;
+use horizon_client::mobs::sbw_vehicle_defs::{Motor, VehicleDef, car_bounds, vehicle};
 use horizon_core::geometry::{Aabb, Vec3};
 use horizon_world::nbt::{Compound, Tag};
 
@@ -21,13 +22,21 @@ impl Game<'_> {
 
         // The clicked block has to support its center. This also places on
         // slabs and other partial blocks at the top of the collision shape.
-        let Some(top) = self
+        // Tekne ise su yüzeyine yerleştirmeye de izin ver.
+        let is_boat = matches!(def.motor, Motor::Boat(_)) || def.is_amphibious();
+        let top = self
             .native_block_collision(clicked)
             .into_iter()
             .filter(|b| b[0] <= 0.5 && b[3] >= 0.5 && b[2] <= 0.5 && b[5] >= 0.5)
             .map(|b| b[4])
             .reduce(f64::max)
-        else {
+            .or_else(|| {
+                is_boat
+                    .then(|| self.fluid_height_of(clicked[0], clicked[1], clicked[2], Some(Fluid::Water)))
+                    .flatten()
+                    .map(|(h, _)| f64::from(h))
+            });
+        let Some(top) = top else {
             return false;
         };
         let [x, y, z] = clicked.map(f64::from);
@@ -36,12 +45,23 @@ impl Game<'_> {
         // counts as an obstacle: start its rear edge at the clicked block.
         let back = def.half_length - def.center_z - 0.5;
         let (sin, cos) = f64::from(yaw).to_radians().sin_cos();
-        let position = Vec3::new(x + 0.5 - sin * back, y + top, z + 0.5 + cos * back);
+        let mut spawn_y = y + top;
+        if is_boat
+            && let Some((wh, _)) = self.fluid_height_of(clicked[0], clicked[1] + 1, clicked[2], Some(Fluid::Water))
+        {
+            spawn_y = y + 1.0 + f64::from(wh) - 0.25;
+        }
+        let position = Vec3::new(x + 0.5 - sin * back, spawn_y, z + 0.5 + cos * back);
         let bounds = car_bounds(def, position, yaw);
         let at_base = [clicked[0], position.y.floor() as i32, clicked[2]];
+        let blocked_fluid = if is_boat {
+            self.native_block(at_base).as_str() == "minecraft:lava"
+        } else {
+            matches!(self.native_block(at_base).as_str(), "minecraft:water" | "minecraft:lava")
+        };
         if !self.sbw_car_space_clear(bounds, None)
             || self.boat_entity_collision(bounds)
-            || matches!(self.native_block(at_base).as_str(), "minecraft:water" | "minecraft:lava")
+            || blocked_fluid
         {
             return false;
         }

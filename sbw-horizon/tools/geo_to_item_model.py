@@ -215,6 +215,119 @@ def _build_element(b, bw, c, tw, th, st, verify):
     return el
 
 
+def _vsub(a, b):
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+
+
+def _vdot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _vcross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def _vnorm(a):
+    l = math.sqrt(_vdot(a, a))
+    return [a[0] / l, a[1] / l, a[2] / l] if l > 1e-8 else None
+
+
+def _build_poly_mesh_elements(b, bw, tw, th, st):
+    """Bedrock `poly_mesh` (AC-130H burnu, Kirov, FH-77BW, A-10A, J-16 vb.) ince yönlendirilmiş levhalara çevrilir."""
+    pm = b.get("poly_mesh")
+    if not pm:
+        return []
+    positions = pm.get("positions") or []
+    uvs = pm.get("uvs") or []
+    polys = pm.get("polys") or []
+    norm_uv = bool(pm.get("normalized_uvs", False))
+    out = []
+    for poly in polys:
+        if not isinstance(poly, list) or len(poly) < 3:
+            continue
+        pts = []
+        p_uvs = []
+        valid = True
+        for vert in poly:
+            pi = vert[0] if isinstance(vert, list) else vert
+            ui = vert[2] if isinstance(vert, list) and len(vert) > 2 else pi
+            if pi < 0 or pi >= len(positions):
+                valid = False
+                break
+            q = apply(bw, b2j_pt(positions[pi]))
+            pts.append([q[0] + OFFSET[0], q[1] + OFFSET[1], q[2] + OFFSET[2]])
+            if 0 <= ui < len(uvs):
+                u, v = uvs[ui][0], uvs[ui][1]
+                if norm_uv:
+                    p_uvs.append((u * 16.0, (1.0 - v) * 16.0))
+                else:
+                    p_uvs.append((u * 16.0 / tw, v * 16.0 / th))
+        if not valid or len(pts) < 3:
+            continue
+        e1 = _vsub(pts[1], pts[0])
+        u_ax = _vnorm(e1)
+        if u_ax is None:
+            continue
+        n_ax = None
+        for k in range(2, len(pts)):
+            n_ax = _vnorm(_vcross(e1, _vsub(pts[k], pts[0])))
+            if n_ax is not None:
+                break
+        if n_ax is None:
+            continue
+        v_ax = _vcross(n_ax, u_ax)
+        m = [
+            [u_ax[0], v_ax[0], n_ax[0]],
+            [u_ax[1], v_ax[1], n_ax[1]],
+            [u_ax[2], v_ax[2], n_ax[2]],
+        ]
+        p0 = pts[0]
+        us = [_vdot(_vsub(p, p0), u_ax) for p in pts]
+        vs = [_vdot(_vsub(p, p0), v_ax) for p in pts]
+        u0, u1 = min(us), max(us)
+        v0, v1 = min(vs), max(vs)
+        hu, hv = (u1 - u0) * 0.5, (v1 - v0) * 0.5
+        if hu < 1e-4 or hv < 1e-4:
+            continue
+        cu, cv = (u0 + u1) * 0.5, (v0 + v1) * 0.5
+        C = [p0[i] + u_ax[i] * cu + v_ax[i] * cv for i in range(3)]
+        hn = 0.04
+        el = {
+            "from": [round(C[0] - hu, 5), round(C[1] - hv, 5), round(C[2] - hn, 5)],
+            "to": [round(C[0] + hu, 5), round(C[1] + hv, 5), round(C[2] + hn, 5)],
+        }
+        if not is_identity(m):
+            ang = euler_xyz(m)
+            nz = [k for k in range(3) if abs(ang[k]) > 1e-4]
+            rot = {"origin": [round(v, 5) for v in C]}
+            if len(nz) == 1:
+                st["rot_single"] += 1
+                rot["axis"] = "xyz"[nz[0]]
+                rot["angle"] = round(ang[nz[0]], 5)
+            else:
+                st["rot_multi"] += 1
+                for k in range(3):
+                    rot["xyz"[k]] = round(ang[k], 5)
+            el["rotation"] = rot
+        else:
+            st["rot_none"] += 1
+        if p_uvs:
+            umin = max(0.0, min(16.0, min(p[0] for p in p_uvs)))
+            umax = max(0.0, min(16.0, max(p[0] for p in p_uvs)))
+            vmin = max(0.0, min(16.0, min(p[1] for p in p_uvs)))
+            vmax = max(0.0, min(16.0, max(p[1] for p in p_uvs)))
+        else:
+            umin, vmin, umax, vmax = 0.0, 0.0, 1.0, 1.0
+        uv_rect = [round(umin, 5), round(vmin, 5), round(umax, 5), round(vmax, 5)]
+        el["faces"] = {
+            "south": {"uv": uv_rect, "texture": "#tex"},
+            "north": {"uv": uv_rect, "texture": "#tex"},
+        }
+        st["faces"] += 2
+        out.append(el)
+    return out
+
+
 def _scale_elements(element_lists, s):
     for lst in element_lists:
         for el in lst:
@@ -312,6 +425,13 @@ def convert_split(geo, texture, display, extra_hide, verify=True):
                 base_elements.append(el)
             else:
                 parts.setdefault(bucket, []).append(el)
+        if bucket is not None and "poly_mesh" in b:
+            pm_els = _build_poly_mesh_elements(b, bw, tw, th, st)
+            if pm_els:
+                if bucket == "base":
+                    base_elements.extend(pm_els)
+                else:
+                    parts.setdefault(bucket, []).extend(pm_els)
 
     all_lists = [base_elements, *parts.values()]
     d_max = max(
@@ -395,6 +515,10 @@ def convert_parts(geo, texture, extra_hide, groups, verify=True):
             el = _build_element(b, resolve(bi), c, tw, th, st, verify)
             if el is not None:
                 lists.setdefault(bucket, []).append(el)
+        if bucket is not None and "poly_mesh" in b:
+            pm_els = _build_poly_mesh_elements(b, resolve(bi), tw, th, st)
+            if pm_els:
+                lists.setdefault(bucket, []).extend(pm_els)
     pivots = {}
     for bone, part in groups.items():
         i = byname.get(bone)

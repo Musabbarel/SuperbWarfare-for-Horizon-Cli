@@ -67,7 +67,15 @@ fn state_mut<'a>(game: &'a mut Game<'_>, id: u32) -> &'a mut Compound {
 fn fuel(game: &Game<'_>, id: u32) -> f32 {
     match state(game, id).and_then(|s| s.get("Fuel")) {
         Some(Tag::Float(bits)) => f32::from_bits(*bits),
-        _ => 0.0,
+        _ => CAN_FUEL * 0.5,
+    }
+}
+
+pub fn fuel_ratio(game: &Game<'_>, id: u32) -> f32 {
+    if unlimited(game) {
+        1.0
+    } else {
+        (fuel(game, id) / CAN_FUEL).clamp(0.0, 1.0)
     }
 }
 
@@ -96,7 +104,7 @@ fn is_full_can(slot: &Option<ItemStack>) -> bool {
 }
 
 /// Araç ileri/geri gidebilir mi? Depoda yakıt ya da envanterde dolu bidon varsa evet.
-const SUSPENDED: bool = true;
+const SUSPENDED: bool = false;
 
 pub fn has_fuel(game: &Game<'_>, car: &Mob) -> bool {
     // Yakıt sistemi askıda (kullanıcı, 2026-12-07): araç hep gider. Kayıt 26 'sonra yapılacaklar'.
@@ -182,9 +190,11 @@ pub fn store(game: &mut Game<'_>, key: (i32, i32, i32)) {
     write_items(game, key.2 as u32, &items);
 }
 
-/// `close_cart_container` HEAD: menü başlığı kalmasın (eşyalar `store` ile yazılır).
+/// `close_cart_container` HEAD: eşyalar kesin olarak `persist.raw`'a yazılır ve geçici sandık temizlenir.
 pub fn menu_closed(game: &mut Game<'_>, key: (i32, i32, i32)) {
-    if key.1 == CART_KEY_Y && is_car(game, key.2 as u32) {
+    if key.1 == CART_KEY_Y && key.0 == i32::MAX - 15 && is_car(game, key.2 as u32) {
+        store(game, key);
+        game.world.block_entities.remove(&key);
         game.world.block_names.remove(&key);
     }
 }

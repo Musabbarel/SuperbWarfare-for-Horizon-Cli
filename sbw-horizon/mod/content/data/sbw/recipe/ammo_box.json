@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IWI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:chest"
+  },
+  "result": {
+    "id": "sbw:ammo_box",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EDE",
+    "BRB",
+    "OOO"
+  ],
+  "key": {
+    "E": "minecraft:blaze_rod",
+    "D": "minecraft:diamond",
+    "B": "minecraft:iron_block",
+    "R": "minecraft:redstone_block",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "sbw:prism_tank",
+    "count": 1
+  }
+}

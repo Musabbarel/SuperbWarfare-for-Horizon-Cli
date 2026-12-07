@@ -13,3 +13,9 @@ target/
 __pycache__/
 *.pyc
 sbw-horizon/README-FAZ0.md
+
+# Diğer ajan talimatları (kişisel)
+GEMINI.md
+.claudeignore
+# Paket çıktısı
+/dist/

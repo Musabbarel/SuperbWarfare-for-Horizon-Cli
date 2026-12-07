@@ -13,10 +13,19 @@ Bu projede yalnızca oyun kodu yeniden yazılır. 3D modeller, dokular ve sesler
 | Silahlar | 40'tan fazla ateşli silah: balistik, geri tepme, saçılma, şarjör ve doldurma, atış modları, elde model ve nişan alma, silah seviyesi/XP ve eklentiler (takılar) |
 | Patlayıcılar | RPG, M79, Javelin ve Igla (hedefe kilitlenen güdümlü füzeler), el bombaları (sağ tık basılı tutarak güç biriktirme), sis bombası |
 | Mermiler | Mermi eşyaları, mermi kutusu, Creative mermi kutusu (her türlü mermi/yakıt/enerji ihtiyacını sınırsız karşılar) |
-| Araçlar | Sodayo pikap ve silahlı türleri (ağır makineli, roketatar, TOW): sürüş, 1,5 blok tırmanma, koltuklar, taret, ateş, zoom, HUD |
-| Yapım aşamasında | Tanklar ve diğer kara araçları, ardından su ve hava araçları |
+| Araçlar | Bütün orijinal araçlar: Sodayo pikaplar, tanklar (T-90A, M1A2, ZTZ-99A, YX-100), ZMA/ZPT (BMP-2, Bradley, LAV), obüsler, kamyon, tekneler, helikopterler, uçaklar, zeplinler, FPV dron ve sabit silahlar. Sürüş, koltuklar, taretler, yakıt, araç envanteri, enkaz durumu |
+| HUD ve sensörler | Tank nişangâhı, mesafe ölçer, 300 blokluk radar, yön göstergesi, termal / gece görüşü, manuel kilit; sürü dron türleri (kaşif, 360 radar, jammer, ışık, kamera) |
+| Çok oyunculu | Araç ağı yazıldı (girdi, koltuk, görsel senkron); LAN testi bekliyor |
 
 Ayrıntılı kullanım için [REHBER.md](REHBER.md) dosyasına bak.
+
+## Kurulum
+
+[Releases](https://github.com/Musabbarel/SuperbWarfare-for-Horizon-Cli/releases) sayfasından `sbw-horizon-<sürüm>.zip` dosyasını indir, aç ve `KURULUM.md` dosyasındaki adımları izle (Linux/macOS: `./install.sh`).
+
+- **Horizon launcher 0.2.58 – 0.2.69 gerekir.** 0.2.70+ bu mod biçimini yüklemez.
+- Native moddur: kod oyunla aynı yetkiyle, korumasız çalışır. Kaynak kodu bu depodadır.
+- Paketi kaynaktan üretmek: `sbw-horizon/tools/sync-engine.sh && sbw-horizon/tools/package.sh` (çıktı `dist/`).
 
 ## Klasör yapısı
 
@@ -33,7 +42,7 @@ sbw-horizon/
 
 ## Gereksinimler
 
-- Horizon launcher. Mod, Horizon `66f3981` sürümüne sabitlenmiştir.
+- Horizon launcher 0.2.58 – 0.2.69. Mod, Horizon `66f3981` sürümüne sabitlenmiştir.
 - Linux: `build-essential pkg-config libasound2-dev libudev-dev`.
 - Rust araç zincirini launcher kendisi indirir.
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FIF",
+    "DBD",
+    " T "
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:diamond",
+    "B": "minecraft:iron_block",
+    "T": "minecraft:tnt"
+  },
+  "result": {
+    "id": "sbw:a_10a",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DBI",
+    "BTB",
+    "OOO"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_block",
+    "T": "minecraft:tnt",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "sbw:bradley",
+    "count": 1
+  }
+}

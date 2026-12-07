@@ -86,8 +86,23 @@ Bütün eşyalar Creative envanterinde **Superb Warfare** sekmelerinde: silahlar
 - **Koltuk paneli:** Ekranın sağında görünür. Direksiyon simgesi sürücü koltuğunu, mermi simgesi silahlı koltukları gösterir.
 - **Mermi göstergesi:** Silahlı koltuktayken sağ altta silah adını, mermi durumunu ve doldurma süresini gösterir.
 
-**Şu an askıda:** Araç yakıtı (benzin bidonu), araç envanteri ve araç silahlarındaki mermi şartı. Araçlar yakıtsız çalışır, araç silahları sınırsız ateş eder.
+| Fare tekerleği | Koltuktaki silahı değiştir |
+| N | Sonraki mermi türü; sürü dronunda dron türü |
+| V | Duman / flare |
+| K | Termal / gece görüşü |
+| X (basılı) | Manuel hedef kilidi |
+| H | Helikopter askı kilidi |
+| G | Araç envanteri (yakıt bidonu, mühimmat) |
+
+Bütün mod tuşları **Ayarlar > Modlar > Superb Warfare** sayfasından değiştirilebilir.
+
+- **Radar (sağ üst, 300 blok):** sarı = havada, kırmızı = keşfedilmiş, turuncu = araç, mavi = oyuncu, küçük yeşil = yerdeki canlı. Yer altındakiler görünmez.
+- **Yön göstergesi (sol alt):** gövde yukarı sabit; sarı çizgi silah/taret, mavi çizgi bakış, K kuzey.
+- **Termal / gece görüşü:** yalnız görüş çizgisindeki ya da keşfedilmiş canlılar çerçevelenir. X kilidi, kilitli füzeler ve sürü dron hedefi de aynı kurala uyar.
+- **Sürü dron (N ile tür):** Saldırı sürüsü; Kaşif (1000 blok, 300 blok genişlikte tarar, keşif 15 sn); 360 Radar (8 yön, dolum 8 kat); Jammer (yolundaki araçların kilit/termal/radarını 1 dk bastırır); Işık (6 dron baktığın yeri 2,5 dk aydınlatır); Kamera (WASD ile uçan silahsız dron, sağ tık / Shift ile araca dön).
+- **Yakıt ve mühimmat:** Araçlar yakıt harcar, araç silahları envanterdeki mermiyi kullanır. Creative modda ya da Creative mermi kutusu envanterdeyken sınırsız.
 
 ## 5. Bilinen sınırlar
-- Araç taretinin ve tekerleklerinin hareketi yalnızca senin bindiğin araçta görünür. Çok oyunculu araç desteği henüz yok.
-- Alt+sayı ile koltuk değiştirirken alttaki eşya çubuğu bir an kayabilir.
+- Çok oyunculu (LAN) araç desteği yazıldı ama henüz iki oyunculu test edilmedi. Araçta aynı anda tek oyuncu oturabilir.
+- Termal görüş renk filtresi + çerçevelerdir (gerçek ısı shader'ı yok).
+- Sunucu, ışık dronları yanıkken başka bir boyutta kapanırsa o boyutun görünmez ışık blokları kalabilir.

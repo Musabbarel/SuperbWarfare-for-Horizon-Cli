@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "BDB",
+    "BBB"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone_block",
+    "B": "minecraft:iron_block",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "sbw:hpj_11",
+    "count": 1
+  }
+}

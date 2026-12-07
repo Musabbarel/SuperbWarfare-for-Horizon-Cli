@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TBT",
+    "BRB",
+    "B B"
+  ],
+  "key": {
+    "T": "minecraft:tnt",
+    "B": "minecraft:iron_block",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "sbw:fh_77bw",
+    "count": 1
+  }
+}

@@ -19,5 +19,9 @@ if [ -d "$here/engine/src/fixtures" ]; then
   cp -r "$here/engine/src/fixtures" "$dest/fixtures"
 fi
 cp "$here/engine/src/car.rs" "$here/mod/sbw_car_drive_engine.rs"
+cp "$here/engine/src/track.rs" "$here/mod/sbw_track.rs"
+cp "$here/engine/src/boat.rs" "$here/mod/sbw_boat.rs"
+cp "$here/engine/src/aircraft.rs" "$here/mod/sbw_aircraft.rs"
+cp "$here/engine/src/vehicle_weapon.rs" "$here/mod/sbw_vehicle_weapon.rs"
 echo "engine kopyalandi: $dest"
 ls "$dest"

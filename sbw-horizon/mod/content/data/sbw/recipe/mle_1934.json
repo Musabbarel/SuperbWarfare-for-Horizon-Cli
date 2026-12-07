@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IDI",
+    "BTB",
+    "BBB"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:diamond",
+    "B": "minecraft:iron_block",
+    "T": "minecraft:tnt"
+  },
+  "result": {
+    "id": "sbw:mle_1934",
+    "count": 1
+  }
+}

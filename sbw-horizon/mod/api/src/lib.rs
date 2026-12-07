@@ -12,6 +12,11 @@ mod engine;
 pub mod world_bridge;
 mod guns;
 mod hud_draw;
+mod sensors;
+mod vehicle_fire;
+mod vehicle_net;
+mod vehicle_hud;
+mod vehicle_tooltip;
 
 use engine::ballistics::{
     Aabb, BallisticWorld, Bullet, DEFAULT_HEADSHOT, HitZone, Rng, StepResult, Vec3, first_solid_block,
@@ -29,7 +34,9 @@ use engine::proto::{
 };
 use engine::recoil::{Pose, RecoilCamera};
 use engine::spread::{SpreadInputs, apply_calibrated_spread, effective_spread_deg, fire_spread_frame};
+use engine::vehicle_weapon::{self as vw, AmmoDef, BlockPierce, PierceCell, PierceState, ShellKind, WeaponKind};
 use engine::viewmodel::ViewModelState;
+use engine::vnet::{self, VFeed, VInput};
 use engine::{FireMode, GunData, GunState, Persisted};
 use guns::{GunDef, gun_table};
 use world_bridge::{self as wb, HitKind};
@@ -38,7 +45,7 @@ use horizon_client::mod_api::{
     CameraShakeEvent, ComponentTypesEvent, Corner, Flow, FrameEvent, GuiLayerPostEvent, GuiLayerPreEvent,
     Hand, Hooks, Host, HudEvent, InteractionKeyEvent, InventoryTickEvent, ItemBarEvent,
     ItemModelPropertyEvent, ItemStack, KeyEvent, LevelTickPostEvent, MovementInputEvent, NativeZoom,
-    NetFromClientEvent, NetFromServerEvent, ParticleOptions, ParticleType, PlayerLoggedInEvent, PlayerTickEvent, RenderHandEvent,
+    NetFromClientEvent, NetFromServerEvent, ParticleOptions, ParticleType, PlayerLoggedInEvent, PlayerLoggedOutEvent, ModsEvent, NativeMod, PlayerTickEvent, RenderHandEvent,
     RenderHandPoseEvent, Tag, Text, TickEvent, TooltipEvent, UseItemEvent, UseItemOnEvent, WheelEvent,
     WorldPrimitivesEvent, ZoomEvent,
 };
@@ -61,6 +68,12 @@ const GRENADE_COOLDOWN_TICKS: u64 = 12;
 const GRENADE_CHARGE_TICKS: u64 = 24;
 const BOW_DRAW_TICKS: u64 = 20;
 const CH_GRENADE_INPUT: &str = "sbw:grenade_input";
+/// İstemci -> sunucu: kameranın kesin bakışı (yaw, pitch f32 BE); mermi tam nişangâha gider.
+const CH_LOOK: &str = "sbw:look";
+/// Sunucu -> istemci: Taktik Monitör kullanıldı, görüş modu = veri[0].
+const CH_VISION: &str = "sbw:vision";
+/// Sunucu -> istemci: sensör dronları (kaşif, radar, jammer, ışık) görselleri, ordnance biçiminde.
+const CH_SDRONES: &str = "sbw:sdrones";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum GrenadeInput {
@@ -326,33 +339,86 @@ struct ServerOrdnance {
     last_target_pos: Option<[f64; 3]>,
     /// Tel güdümlü (TOW): hedef noktası her tick sahibin nişancı koltuğundaki bakışından gelir.
     wire: bool,
+    /// Roket yükü: 0 normal, 1 yakıcı, 2 zehirli, 3 duman, 4 körlük/parlama (`RocketPayload`).
+    payload: u8,
 }
 
 /// Silahlı pikap taretinin sunucu durumu (tek oyunculu; sbw_world::VehicleFeed beslemesiyle sürülür).
 struct TurretWeapon {
     hmg_acc: f64,
     was_fire: bool,
+    /// X geçen tick basılıydı (yeniden basışta hedef sıfırlanır).
+    was_lock: bool,
     tow_ready_at: u64,
     rocket_tubes: u8,
+    /// Son roket silahının tüp kapasitesi (değişince tüpler dolar).
+    rocket_cap: u8,
     rocket_next: u64,
     rocket_reload_until: u64,
     rng: Rng,
     /// Taretin son atıcısı (API oyuncu UUID'si); TOW tel güdümü bununla eşleşir.
     owner: u128,
+    /// Top: sonraki atış (sunucu tick'i); duman/flare: sonraki yelpaze.
+    cannon_ready_at: u64,
+    smoke_ready_at: u64,
+    /// Araç id + silah id bazında namlu ısısı ve şarjör durumu.
+    heat_mag: HashMap<(u32, u8), vw::WeaponHeatMag>,
+    /// Hava aracı karşı tedbiri (Flare/Chaff) aktif bitiş tick'i.
+    flare_until: u64,
+    /// Kilitli füze hedef varlığı (AGM-65, KH-39, FIM-92).
+    lock_target: Option<u32>,
+    /// Topçu/havan hedef işaretleyici koordinatı.
+    artillery_target: Option<[f64; 3]>,
+    /// FPV Dron başına tek bomba hakkı: bombasını bırakmış dron id'leri.
+    drone_bombs_used: HashSet<u32>,
+}
+
+fn new_turret() -> TurretWeapon {
+    TurretWeapon {
+        hmg_acc: 1.0,
+        was_fire: false,
+        was_lock: false,
+        tow_ready_at: 0,
+        rocket_tubes: ROCKET_TUBES,
+        rocket_cap: ROCKET_TUBES,
+        rocket_next: 0,
+        rocket_reload_until: 0,
+        rng: Rng::new(0x7A57_0B0A),
+        owner: 0,
+        cannon_ready_at: 0,
+        smoke_ready_at: 0,
+        heat_mag: HashMap::new(),
+        flare_until: 0,
+        lock_target: None,
+        artillery_target: None,
+        drone_bombs_used: HashSet::new(),
+    }
 }
 
 const ROCKET_TUBES: u8 = 12;
 const ROCKET_INTERVAL_TICKS: u64 = 6;
-const ROCKET_RELOAD_TICKS: u64 = 100;
+/// Özel roket yüklerinin (yangın / zehir / duman / körlük) süresi: 2 dakika.
+const ROCKET_PAYLOAD_TICKS: u64 = 2400;
 const TOW_RELOAD_TICKS: u64 = 150;
 
 struct Flight {
+    id: u32,
     dimension: String,
     owner: u128,
     bullet: Bullet,
     first_segment: bool,
     hit_kind: HitKind,
     special: bool,
+    /// Top mermisi (patlar, AP/APFSDS blok deler); None = makineli mermi.
+    cannon: Option<CannonShot>,
+}
+
+/// Top mermisinin durumu: `scale` delinen bloklarla azalan hız/hasar/patlama çarpanı.
+struct CannonShot {
+    pierce: PierceState,
+    pierces: bool,
+    explosion_damage: f64,
+    explosion_radius: f64,
 }
 
 struct TracerSegment {
@@ -413,6 +479,147 @@ struct ClientVisuals {
     lock_pulse_t: f32,
 }
 
+/// X manuel kilit hedefi (sunucu, oyuncu başına); istemciye `sbw:vfeed` ile gider.
+type ManualLockState = vnet::LockBox;
+
+/// İstemci: sunucunun `sbw:vfeed` ile yolladığı HUD silah satırı ve kilit; girdi paketi durumu.
+#[derive(Default)]
+struct ClientVehicle {
+    hud_name: String,
+    hud_status: String,
+    hud_reload: Option<f32>,
+    lock: Option<ManualLockState>,
+    drone_bomb_used: bool,
+    /// Son tick'te girdi paketi yollandı (inince bir kez sıfır paket gider).
+    sending: bool,
+    thermal: Vec<([f64; 3], [f64; 3])>,
+    /// Sunucudan gelen yerleştirilmiş patlayıcılar (bu boyut).
+    deployables: Vec<vnet::DeploySnap>,
+    radar: Vec<vnet::RadarContact>,
+    jammed: bool,
+}
+
+/// Sunucu: araç silahının HUD satırı (ad, durum, dolum oranı); `sbw:vfeed` ile binicisine gider.
+fn hud_line(w: &TurretWeapon, feed: &wb::VehicleFeed, wd: &vw::WeaponDef, now: u64) -> (String, String, Option<f32>) {
+        let hm = w.heat_mag.get(&(feed.vehicle, feed.weapon)).copied().unwrap_or_default();
+        let heat_suffix = if hm.overheated {
+            " | ASIRI ISINDI!".to_owned()
+        } else if wd.heat_per_shot > 0.0 && hm.heat > 5.0 {
+            format!(" | Isi %{:.0}", hm.heat)
+        } else {
+            String::new()
+        };
+        let (mut name, status, reload) = match wd.kind {
+            WeaponKind::Gun | WeaponKind::Smoke | WeaponKind::Flare => {
+                let mag_str = if wd.mag_size > 0 {
+                    if hm.reload_left > 0 {
+                        format!("Sarjor {:.1} sn", hm.reload_left as f32 / 20.0)
+                    } else {
+                        format!("Sarjor: {}/{}{}", hm.mag.unwrap_or(wd.mag_size), wd.mag_size, heat_suffix)
+                    }
+                } else {
+                    format!("Hazir{}", heat_suffix)
+                };
+                (wd.name.to_owned(), mag_str, (hm.reload_left > 0).then(|| 1.0 - hm.reload_left as f32 / wd.reload_ticks.max(40) as f32))
+            }
+            WeaponKind::WireMissile if now >= w.tow_ready_at => (wd.name.to_owned(), "1/1 hazir".to_owned(), None),
+            WeaponKind::WireMissile => {
+                let left = w.tow_ready_at - now;
+                (wd.name.to_owned(), format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
+                    Some(1.0 - left as f32 / TOW_RELOAD_TICKS as f32))
+            }
+            WeaponKind::LockMissile { .. } if now >= w.tow_ready_at => {
+                let lk = if w.lock_target.is_some() { "KILITLI!" } else { "Araniyor..." };
+                (wd.name.to_owned(), format!("Hazir | {}", lk), None)
+            }
+            WeaponKind::LockMissile { .. } => {
+                let left = w.tow_ready_at - now;
+                (wd.name.to_owned(), format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
+                    Some(1.0 - left as f32 / wd.reload_ticks.max(1) as f32))
+            }
+            WeaponKind::Rocket if w.rocket_tubes == 0 => {
+                let left = w.rocket_reload_until.saturating_sub(now);
+                (wd.name.to_owned(), format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
+                    Some(1.0 - left as f32 / wd.reload_ticks.max(40) as f32))
+            }
+            WeaponKind::Rocket => {
+                let ammo = wd.ammo.get(usize::from(feed.ammo_idx)).map_or("HE Roket", |a| a.name);
+                (wd.name.to_owned(), format!("{} [N] | {}/{}", ammo, w.rocket_tubes, w.rocket_cap), None)
+            }
+            WeaponKind::AutoCannon => {
+                let ammo = wd.ammo[usize::from(feed.ammo_idx).min(wd.ammo.len() - 1)].name;
+                let st = if hm.reload_left > 0 {
+                    format!("Sarjor {:.1} sn", hm.reload_left as f32 / 20.0)
+                } else if wd.mag_size > 0 {
+                    format!("{}/{}  [N] mermi{}", hm.mag.unwrap_or(wd.mag_size), wd.mag_size, heat_suffix)
+                } else {
+                    format!("Seri  [N] mermi{}", heat_suffix)
+                };
+                (format!("{} [{}]", wd.name, ammo), st, (hm.reload_left > 0).then(|| 1.0 - hm.reload_left as f32 / wd.reload_ticks.max(40) as f32))
+            }
+            WeaponKind::Cannon | WeaponKind::Bomb | WeaponKind::SwarmDrone | WeaponKind::Mortar => {
+                let ammo = wd.ammo[usize::from(feed.ammo_idx).min(wd.ammo.len() - 1)].name;
+                let name = format!("{} [{}]", wd.name, ammo);
+                if now >= w.cannon_ready_at {
+                    let extra = if matches!(wd.kind, WeaponKind::Mortar) && w.artillery_target.is_some() {
+                        " | HEDEF ISARETLI"
+                    } else {
+                        ""
+                    };
+                    (name, format!("Hazir  [N] mermi{}{}", heat_suffix, extra), None)
+                } else {
+                    let left = w.cannon_ready_at - now;
+                    (name, format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
+                        Some(1.0 - left as f32 / wd.reload_ticks.max(1) as f32))
+                }
+            }
+        };
+        if feed.weapon_count > 1 {
+            name.push_str(&format!(" ({}/{})", feed.weapon_idx + 1, feed.weapon_count));
+        }
+    (name, status, reload)
+}
+
+/// Basılan tuşu, ona atanmış eylemin varsayılan tuşuna çevirir (`sbw_world::MOD_KEYS`). Varsayılanı başka tuşa
+/// taşınmış eylemin eski tuşu boş döner; atanmamış tuşlar olduğu gibi kalır.
+fn canonical_key(host: &dyn Host, key: &str) -> String {
+    for &(name, _, default) in wb::MOD_KEYS.iter() {
+        if host.mod_key("sbw", name, default) == key {
+            return default.to_owned();
+        }
+    }
+    if wb::MOD_KEYS.iter().any(|&(_, _, d)| d == key) {
+        return String::new();
+    }
+    key.to_owned()
+}
+
+/// Oyuncuya özgü sorgu kutusu kimliği: düşük 32 bit amaç, yüksek 32 bit UUID özeti.
+fn player_query(base: u32, uuid: u128) -> u64 {
+    let h = (uuid as u64) ^ ((uuid >> 64) as u64);
+    u64::from(base) | ((h ^ (h >> 32)) << 32)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DeployableKind {
+    C4,
+    Claymore,
+    Blu43,
+    Tm62,
+    Ptkm1r,
+}
+
+#[derive(Clone, Debug)]
+struct Deployable {
+    dimension: String,
+    owner: u128,
+    owner_eid: u64,
+    kind: DeployableKind,
+    pos: [f64; 3],
+    yaw_deg: f32,
+    armed_at: u64,
+}
+
 struct Mod {
     guns_def: Vec<GunDef>,
     guns: Mutex<HashMap<u128, Tracked>>,
@@ -430,7 +637,8 @@ struct Mod {
     client_grenade: Mutex<Option<(OrdnanceKind, Instant)>>,
     next_ord_id: AtomicU32,
     shooters: Mutex<HashMap<u128, Shooter>>,
-    turret: Mutex<TurretWeapon>,
+    /// Oyuncu (UUID) başına araç silahı durumu (sunucu).
+    turret: Mutex<HashMap<u128, TurretWeapon>>,
     queries: Mutex<HashMap<String, HashSet<u64>>>,
     trigger_down: Mutex<bool>,
     aim_down: Mutex<bool>,
@@ -438,6 +646,21 @@ struct Mod {
     cam: Mutex<ClientCam>,
     hit_marker: Mutex<Option<(Instant, bool, bool)>>,
     visuals: Mutex<ClientVisuals>,
+    /// 0 = Kapalı, 1 = Termal (FLIR), 2 = Gece Görüşü (NVG).
+    vision_mode: std::sync::atomic::AtomicU8,
+    /// Sunucu: termal sorgusu açık oyuncular.
+    thermal_players: Mutex<HashSet<u128>>,
+    /// X tuşu basılı tutma manuel kilitlenme (sunucu, oyuncu başına; hitbox + kurşun önleme göstergesi).
+    manual_lock: Mutex<HashMap<u128, ManualLockState>>,
+    client_vehicle: Mutex<ClientVehicle>,
+    /// Sunucu: keşif, karıştırma ve sensör dronları (araç anahtarlı).
+    sensors: Mutex<sensors::Sensors>,
+    /// Sunucu: radar sorgusu açık oyuncular.
+    radar_players: Mutex<HashSet<u128>>,
+    deployables: Mutex<Vec<Deployable>>,
+    /// Sunucu: son `sbw:deploy` yayınında öğesi olan boyutlar (boşalınca bir kez boş liste gider).
+    deploy_dims: Mutex<HashSet<String>>,
+    client_looks: Mutex<HashMap<u128, (f32, f32)>>,
 }
 
 pub fn hooks() -> Box<dyn Hooks> {
@@ -458,16 +681,7 @@ pub fn hooks() -> Box<dyn Hooks> {
         client_grenade: Mutex::new(None),
         next_ord_id: AtomicU32::new(1),
         shooters: Mutex::new(HashMap::new()),
-        turret: Mutex::new(TurretWeapon {
-            hmg_acc: 1.0,
-            was_fire: false,
-            tow_ready_at: 0,
-            rocket_tubes: ROCKET_TUBES,
-            rocket_next: 0,
-            rocket_reload_until: 0,
-            rng: Rng::new(0x7A57_0B0A),
-            owner: 0,
-        }),
+        turret: Mutex::new(HashMap::new()),
         queries: Mutex::new(HashMap::new()),
         trigger_down: Mutex::new(false),
         aim_down: Mutex::new(false),
@@ -475,6 +689,15 @@ pub fn hooks() -> Box<dyn Hooks> {
         cam: Mutex::new(ClientCam::default()),
         hit_marker: Mutex::new(None),
         visuals: Mutex::new(ClientVisuals::default()),
+        vision_mode: std::sync::atomic::AtomicU8::new(0),
+        thermal_players: Mutex::new(HashSet::new()),
+        manual_lock: Mutex::new(HashMap::new()),
+        client_vehicle: Mutex::new(ClientVehicle::default()),
+        sensors: Mutex::new(sensors::Sensors::default()),
+        radar_players: Mutex::new(HashSet::new()),
+        deployables: Mutex::new(Vec::new()),
+        deploy_dims: Mutex::new(HashSet::new()),
+        client_looks: Mutex::new(HashMap::new()),
     })
 }
 
@@ -510,7 +733,7 @@ impl BallisticWorld for ServerWorld<'_> {
         let list = wb::entities_in(self.dimension, arr(aabb.min), arr(aabb.max));
         let mut eyes = self.eyes.borrow_mut();
         // Taretin bağlı olduğu araç kendi mermisini/füzesini yutmasın.
-        let own_vehicle = wb::feed_vehicle();
+        let own_vehicle = wb::last_vehicle(self.owner_player);
         list.into_iter()
             .filter(|e| e.player != Some(self.owner_player) && (own_vehicle == 0 || e.entity_id != own_vehicle))
             .map(|e| {
@@ -538,6 +761,10 @@ impl BallisticWorld for ServerWorld<'_> {
 enum Impact {
     Entity { entity_id: u32, normal: f32, absolute: f32, headshot: bool, owner: u128, from: [f64; 3], point: [f64; 3], kind: HitKind },
     Block { point: [f64; 3] },
+    /// AP/APFSDS'in deldiği bloklar.
+    Pierce { destroyed: Vec<[i32; 3]> },
+    /// Top mermisi patlaması (`scale`: delinen bloklarla biriken çarpan zaten uygulanmış).
+    Blast { owner: u128, at: [f64; 3], damage: f64, radius: f64 },
 }
 
 fn read_gun_state(host: &dyn Host, stack: &ItemStack, base: &GunData) -> SavedState {
@@ -749,9 +976,10 @@ impl Mod {
             .and_then(|e| host.entity_eye_position(e))
             .map(v3)
             .unwrap_or_else(|| Vec3::new(pos[0], pos[1] + 1.62, pos[2]));
-        let look = me
-            .and_then(|e| host.entity_view_vector(e))
-            .map(v3)
+        let client_look = self.client_looks.lock().unwrap().get(&uuid).copied();
+        let look = client_look
+            .map(|(yaw, pitch)| view_vector(yaw, pitch))
+            .or_else(|| me.and_then(|e| host.entity_view_vector(e)).map(v3))
             .unwrap_or_else(|| view_vector(player.yaw, player.pitch));
 
         let mut lock_msg_to_send: Option<LockMsg> = None;
@@ -942,6 +1170,7 @@ impl Mod {
                     ent,
                     last_target_pos: last_tpos,
                     wire: false,
+                    payload: 0,
                 });
                 Self::refresh_ord_queries_locked(&ords, &self.ord_queries, &player.dimension);
                 fired_guided = ord_kind.is_guided();
@@ -967,12 +1196,14 @@ impl Mod {
                         flights.remove(0);
                     }
                     flights.push(Flight {
+                        id: self.next_ord_id.fetch_add(1, Ordering::Relaxed),
                         dimension: player.dimension.clone(),
                         owner: uuid,
                         bullet,
                         first_segment: true,
                         hit_kind: if is_taser { HitKind::Shock } else { HitKind::Bullet },
                         special: is_bow || is_taser,
+                        cannon: None,
                     });
                 }
                 Self::refresh_queries_locked(&flights, &self.queries, &player.dimension);
@@ -1184,10 +1415,12 @@ impl Mod {
         let by_eid: HashMap<u64, [f64; 3]> = shooters.values().map(|s| (s.entity_id, s.feet)).collect();
         let mut impacts: Vec<Impact> = Vec::new();
         let mut tracers: Vec<TracerSegment> = Vec::new();
+        let mut shell_models: Vec<horizon_client::game::sbw_grenade_models::GrenadeModelSnapshot> = Vec::new();
         {
             let mut flights = self.flights.lock().unwrap();
             if !flights.iter().any(|f| f.dimension == dimension) {
                 drop(flights);
+                horizon_client::game::sbw_grenade_models::update_shells(std::iter::empty());
                 Self::refresh_queries_locked(&[], &self.queries, dimension);
                 return;
             }
@@ -1214,17 +1447,61 @@ impl Mod {
                     StepResult::Expired => false,
                     StepResult::HitBlock { point, .. } => {
                         tracers.push(TracerSegment { owner: f.owner, from: arr(start), to: arr(point), first, special: f.special });
-                        impacts.push(Impact::Block { point: arr(point) });
-                        false
+                        let Some(cannon) = f.cannon.as_mut() else {
+                            impacts.push(Impact::Block { point: arr(point) });
+                            return false;
+                        };
+                        if !cannon.pierces {
+                            impacts.push(Impact::Blast {
+                                owner: f.owner, at: arr(point), damage: cannon.explosion_damage, radius: cannon.explosion_radius,
+                            });
+                            return false;
+                        }
+                        // AP/APFSDS: Kotlin CannonShellEntity.afterHitBlock gibi vurulan yüzden ileri yürü.
+                        let before = cannon.pierce.scale;
+                        let out = vw::pierce_march(&mut cannon.pierce, arr(point), arr(f.bullet.vel), |cell| {
+                            if h.block_collision(cell).is_empty() {
+                                return PierceCell::Pass;
+                            }
+                            // Tablo yoksa/blok bilinmiyorsa kırılamaz say: mermi orada patlar.
+                            let (hardness, occludes, stone, metal) =
+                                wb::block_pierce(&h.block(cell)).unwrap_or((-1.0, true, false, false));
+                            PierceCell::Block(BlockPierce { hardness, occludes, stone, metal })
+                        });
+                        if !out.destroyed.is_empty() {
+                            impacts.push(Impact::Pierce { destroyed: out.destroyed });
+                        }
+                        let scale = f64::from(cannon.pierce.scale);
+                        if out.stopped {
+                            impacts.push(Impact::Blast {
+                                owner: f.owner,
+                                at: out.end,
+                                damage: cannon.explosion_damage * scale,
+                                radius: cannon.explosion_radius * scale,
+                            });
+                            return false;
+                        }
+                        f.bullet.pos = v3(out.end);
+                        f.bullet.vel = f.bullet.vel * f64::from(cannon.pierce.scale / before);
+                        true
                     }
                     StepResult::HitEntity { id, zone, point, damage_absolute, damage_normal, .. } => {
                         let pt = arr(point);
                         tracers.push(TracerSegment { owner: f.owner, from: arr(start), to: pt, first, special: f.special });
+                        if let Some(cannon) = &f.cannon {
+                            let scale = f64::from(cannon.pierce.scale);
+                            impacts.push(Impact::Blast {
+                                owner: f.owner,
+                                at: pt,
+                                damage: cannon.explosion_damage * scale,
+                                radius: cannon.explosion_radius * scale,
+                            });
+                        }
                         impacts.push(Impact::Entity {
                             entity_id: id as u32,
                             normal: damage_normal as f32,
                             absolute: damage_absolute as f32,
-                            headshot: f.hit_kind != HitKind::Shock && zone == HitZone::Head,
+                            headshot: f.cannon.is_none() && f.hit_kind != HitKind::Shock && zone == HitZone::Head,
                             owner: f.owner,
                             from: arr(f.bullet.origin),
                             point: pt,
@@ -1234,8 +1511,18 @@ impl Mod {
                     }
                 }
             });
+            for f in flights.iter().filter(|f| f.dimension == dimension && f.cannon.is_some()) {
+                shell_models.push(horizon_client::game::sbw_grenade_models::GrenadeModelSnapshot {
+                    id: f.id,
+                    item: "sbw:cannon_shell_model",
+                    position: arr(f.bullet.pos),
+                    velocity: [f.bullet.vel.x as f32, f.bullet.vel.y as f32, f.bullet.vel.z as f32],
+                    smoking: false,
+                });
+            }
             Self::refresh_queries_locked(&flights, &self.queries, dimension);
         }
+        horizon_client::game::sbw_grenade_models::update_shells(shell_models);
         self.send_tracers(host, dimension, &tracers);
         for imp in impacts {
             match imp {
@@ -1272,6 +1559,38 @@ impl Mod {
                         0.18,
                         if headshot { 6 } else { 5 },
                     );
+                }
+                Impact::Pierce { destroyed } => {
+                    for cell in destroyed {
+                        // collect=false: bloğun eşyaları yere düşer.
+                        let _ = host.destroy_block(cell, None, false);
+                        let _ = host.send_particles(
+                            &ParticleOptions::simple(ParticleType::Crit),
+                            None,
+                            [f64::from(cell[0]) + 0.5, f64::from(cell[1]) + 0.5, f64::from(cell[2]) + 0.5],
+                            [0.3, 0.3, 0.3],
+                            0.2,
+                            8,
+                        );
+                    }
+                }
+                Impact::Blast { owner, at, damage, radius } => {
+                    let players = host.server_players();
+                    let det = Detonation {
+                        owner,
+                        kind: OrdnanceKind::RocketStandard,
+                        at: v3(at),
+                        params: OrdnanceParams {
+                            explosion_damage: damage,
+                            explosion_radius: radius,
+                            ..OrdnanceParams::for_grenade(OrdnanceKind::RgoGrenade)
+                        },
+                        direct_entity: None,
+                        direct_damage: 0.0,
+                        ignore_entity: wb::last_vehicle(owner),
+                        payload: 0,
+                    };
+                    apply_detonation(host, dimension, &players, &det);
                 }
                 Impact::Block { point } => {
                     let _ = host.send_particles(
@@ -1323,6 +1642,255 @@ impl Mod {
             let mut px = self.pending_xp.lock().unwrap();
             for (u, p) in xp_add {
                 *px.entry(u).or_default() += p;
+            }
+        }
+    }
+
+    fn handle_tactical_use(&self, host: &mut dyn Host, item: &str, clicked_pos: Option<[f64; 3]>) -> bool {
+        let Some(player) = host.acting_player() else { return false };
+        let uuid = player.uuid;
+        let dim = player.dimension.clone();
+        let unlimited = player.game_mode == 1 || host.count_items("sbw:creative_ammo_box") > 0;
+        let ppos = clicked_pos.unwrap_or_else(|| {
+            let yaw = f64::from(player.yaw).to_radians();
+            [player.position[0] - yaw.sin() * 1.6, player.position[1], player.position[2] + yaw.cos() * 1.6]
+        });
+        let owner_eid = if player.entity_id > 0 { player.entity_id as u64 } else { u64::MAX };
+        let now = SERVER_TICKS.load(Ordering::Relaxed);
+
+        match item {
+            "sbw:repair_tool" => {
+                wb::queue_repair(&dim, ppos, 6.5, 30.0, false);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Crit), None, ppos, [0.4, 0.4, 0.4], 0.1, 8);
+                let _ = host.action_bar(uuid, Text::literal("[sbw] Araç tamir ediliyor (+30 HP)"));
+                true
+            }
+            "sbw:crowbar" => {
+                wb::queue_repair(&dim, ppos, 5.5, 0.0, true);
+                let _ = host.action_bar(uuid, Text::literal("[sbw] Levye uygulandı (enkaz sökme / durdurma)"));
+                true
+            }
+            "sbw:medical_kit" => {
+                if !unlimited && host.take_items("sbw:medical_kit", 1) == 0 {
+                    return true;
+                }
+                wb::queue_heal_player(uuid, 10.0);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Heart), None, [player.position[0], player.position[1] + 1.5, player.position[2]], [0.4, 0.4, 0.4], 0.05, 6);
+                let _ = host.action_bar(uuid, Text::literal("[sbw] İlk yardım çantası kullanıldı (+10 HP)"));
+                true
+            }
+            "sbw:c4_bomb" | "sbw:claymore_mine" | "sbw:blu_43_mine" | "sbw:tm_62" | "sbw:ptkm_1r" => {
+                if !unlimited && host.take_items(item, 1) == 0 {
+                    return true;
+                }
+                let kind = match item {
+                    "sbw:c4_bomb" => DeployableKind::C4,
+                    "sbw:claymore_mine" => DeployableKind::Claymore,
+                    "sbw:blu_43_mine" => DeployableKind::Blu43,
+                    "sbw:tm_62" => DeployableKind::Tm62,
+                    _ => DeployableKind::Ptkm1r,
+                };
+                let mut deps = self.deployables.lock().unwrap();
+                if deps.len() >= 64 {
+                    deps.remove(0);
+                }
+                deps.push(Deployable {
+                    dimension: dim,
+                    owner: uuid,
+                    owner_eid,
+                    kind,
+                    pos: ppos,
+                    yaw_deg: player.yaw,
+                    armed_at: now + 20,
+                });
+                let label = match kind {
+                    DeployableKind::C4 => "C4 yerleştirildi (C4 Kumandası ile patlat)",
+                    DeployableKind::Claymore => "Claymore mayını kuruldu (1 sn)",
+                    DeployableKind::Blu43 => "BLU-43 mayını kuruldu",
+                    DeployableKind::Tm62 => "TM-62 Anti-Tank mayını kuruldu",
+                    DeployableKind::Ptkm1r => "PTKM-1R üstten vuran mayın kuruldu",
+                };
+                let _ = host.action_bar(uuid, Text::literal(format!("[sbw] {}", label)));
+                true
+            }
+            "sbw:c4_detonator" => {
+                let mut detonated = Vec::new();
+                {
+                    let mut deps = self.deployables.lock().unwrap();
+                    let mut i = 0;
+                    while i < deps.len() {
+                        if deps[i].kind == DeployableKind::C4 && deps[i].owner == uuid && deps[i].dimension == dim {
+                            detonated.push(deps.remove(i));
+                        } else {
+                            i += 1;
+                        }
+                    }
+                }
+                if detonated.is_empty() {
+                    let _ = host.action_bar(uuid, Text::literal("[sbw] Patlatılacak C4 bulunamadı"));
+                } else {
+                    let count = detonated.len();
+                    for c4 in detonated {
+                        wb::queue_explosion(&dim, c4.pos, 7.5, false, true);
+                        let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ExplosionEmitter), None, c4.pos, [0.5, 0.5, 0.5], 0.1, 2);
+                        for e in wb::entities_in(&dim, [c4.pos[0] - 8.0, c4.pos[1] - 4.0, c4.pos[2] - 8.0], [c4.pos[0] + 8.0, c4.pos[1] + 6.0, c4.pos[2] + 8.0]) {
+                            wb::queue_damage(&dim, e.entity_id, 220.0, Some(uuid), false, HitKind::Explosion, Some(c4.pos));
+                        }
+                    }
+                    let _ = host.action_bar(uuid, Text::literal(format!("[sbw] {} adet C4 patlatıldı!", count)));
+                }
+                true
+            }
+            "sbw:artillery_indicator" => {
+                let yaw = f64::from(player.yaw).to_radians();
+                let pitch = f64::from(player.pitch).to_radians();
+                let dir = [-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()];
+                let dist = 48.0;
+                let tgt = clicked_pos.unwrap_or([
+                    player.position[0] + dir[0] * dist,
+                    (player.position[1] + 1.62 + dir[1] * dist).max(player.position[1] - 12.0),
+                    player.position[2] + dir[2] * dist,
+                ]);
+                self.turret.lock().unwrap().entry(uuid).or_insert_with(new_turret).artillery_target = Some(tgt);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, tgt, [0.4, 0.8, 0.4], 0.05, 16);
+                let _ = host.action_bar(uuid, Text::literal(format!("[sbw] Topçu hedefi işaretlendi: {:.0}, {:.0}, {:.0}", tgt[0], tgt[1], tgt[2])));
+                true
+            }
+            "sbw:drone_controller" => {
+                if wb::linked_drone(uuid) != 0 {
+                    wb::request_drone_toggle(uuid);
+                    let _ = host.action_bar(uuid, Text::literal("[sbw] FPV Dron bağlantısı değiştirildi"));
+                } else {
+                    let _ = host.action_bar(uuid, Text::literal("[sbw] Önce bir FPV Drona kumanda ile sağ tıkla!"));
+                }
+                true
+            }
+            "sbw:monitor" => {
+                // Görüş modu istemcinindir (K tuşu da değiştirir): sıradakini istemciye bildir.
+                let next = (wb::input(uuid).vision + 1) % 3;
+                let _ = host.net_send_to_player(uuid, CH_VISION, &[next]);
+                let msg = match next {
+                    1 => "[sbw] Taktik Monitör: Termal (FLIR) AÇIK",
+                    2 => "[sbw] Taktik Monitör: Gece Görüşü (NVG) AÇIK",
+                    _ => "[sbw] Taktik Monitör: Kapalı",
+                };
+                let _ = host.action_bar(uuid, Text::literal(msg));
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Sunucu: boyuttaki yerleştirilmiş patlayıcıları 10 tickte bir o boyuttaki oyunculara yollar (`sbw:deploy`).
+    fn send_deployables(&self, host: &mut dyn Host, dimension: &str) {
+        if !SERVER_TICKS.load(Ordering::Relaxed).is_multiple_of(10) {
+            return;
+        }
+        let list: Vec<vnet::DeploySnap> = self
+            .deployables
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|d| d.dimension == dimension)
+            .map(|d| (d.kind as u8, d.pos, d.yaw_deg))
+            .collect();
+        let send = {
+            let mut dims = self.deploy_dims.lock().unwrap();
+            if list.is_empty() {
+                dims.remove(dimension)
+            } else {
+                dims.insert(dimension.to_owned());
+                true
+            }
+        };
+        if !send {
+            return;
+        }
+        let data = vnet::encode_deploy(&list);
+        for p in host.server_players() {
+            if p.dimension == dimension {
+                let _ = host.net_send_to_player(p.uuid, vnet::CH_DEPLOY, &data);
+            }
+        }
+    }
+
+    fn step_deployables(&self, host: &mut dyn Host, dimension: &str) {
+        let now = SERVER_TICKS.load(Ordering::Relaxed);
+        let mines: Vec<(usize, Deployable)> = {
+            let deps = self.deployables.lock().unwrap();
+            deps.iter()
+                .enumerate()
+                .filter(|(_, d)| d.dimension == dimension && d.kind != DeployableKind::C4 && now >= d.armed_at)
+                .map(|(i, d)| (i, d.clone()))
+                .collect()
+        };
+        if mines.is_empty() {
+            return;
+        }
+        // Sorgu kutusu kaydet ki yakın varlıklar toplanabilsin.
+        for (idx, m) in mines.iter() {
+            let r = match m.kind {
+                DeployableKind::Ptkm1r => 12.0,
+                DeployableKind::Claymore => 5.0,
+                DeployableKind::Tm62 => 3.0,
+                _ => 2.0,
+            };
+            wb::set_query_around(0x5B10_0000 + *idx as u64, dimension, m.pos, r);
+        }
+        let Some(snap) = wb::snapshot(dimension) else { return };
+        let mut triggered = Vec::new();
+        for (idx, m) in mines {
+            let (trig_r, dmg, exp_r) = match m.kind {
+                DeployableKind::Claymore => (4.5, 95.0, 4.0),
+                DeployableKind::Blu43 => (1.6, 45.0, 2.5),
+                DeployableKind::Tm62 => (2.6, 520.0, 7.0),
+                DeployableKind::Ptkm1r => (11.0, 480.0, 6.5),
+                DeployableKind::C4 => continue,
+            };
+            let hit_entity = snap.entities.iter().find(|e| {
+                if u64::from(e.entity_id) == m.owner_eid {
+                    return false;
+                }
+                let cx = (e.min[0] + e.max[0]) * 0.5;
+                let cy = (e.min[1] + e.max[1]) * 0.5;
+                let cz = (e.min[2] + e.max[2]) * 0.5;
+                let dx = cx - m.pos[0];
+                let dy = cy - m.pos[1];
+                let dz = cz - m.pos[2];
+                let d2 = dx * dx + dy * dy + dz * dz;
+                if d2 > trig_r * trig_r {
+                    return false;
+                }
+                if m.kind == DeployableKind::Claymore {
+                    let yaw = f64::from(m.yaw_deg).to_radians();
+                    let fwd = (-yaw.sin(), yaw.cos());
+                    let dot = dx * fwd.0 + dz * fwd.1;
+                    dot > 0.3
+                } else {
+                    true
+                }
+            });
+            if let Some(target) = hit_entity {
+                let blast_pos = if m.kind == DeployableKind::Ptkm1r {
+                    [(target.min[0] + target.max[0]) * 0.5, target.max[1] + 0.3, (target.min[2] + target.max[2]) * 0.5]
+                } else {
+                    m.pos
+                };
+                triggered.push((idx, m.owner, blast_pos, dmg, exp_r));
+            }
+        }
+        if !triggered.is_empty() {
+            triggered.sort_by(|a, b| b.0.cmp(&a.0));
+            let mut deps = self.deployables.lock().unwrap();
+            for (idx, owner, pos, dmg, exp_r) in triggered {
+                if idx < deps.len() {
+                    deps.remove(idx);
+                }
+                wb::queue_explosion(dimension, pos, exp_r, false, true);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ExplosionEmitter), None, pos, [0.4, 0.4, 0.4], 0.1, 2);
+                for e in wb::entities_in(dimension, [pos[0] - f64::from(exp_r), pos[1] - 3.0, pos[2] - f64::from(exp_r)], [pos[0] + f64::from(exp_r), pos[1] + 5.0, pos[2] + f64::from(exp_r)]) {
+                    wb::queue_damage(dimension, e.entity_id, dmg, Some(owner), false, HitKind::Explosion, Some(pos));
+                }
             }
         }
     }
@@ -1557,156 +2125,16 @@ impl Mod {
                 ent,
                 last_target_pos: None,
                 wire: false,
+                payload: 0,
             });
             Self::refresh_ord_queries_locked(&ords, &self.ord_queries, &player.dimension);
         }
         let _ = host.play_sound("sbw:grenade_throw", arr(eye), 7, 1.0, 1.0);
     }
 
-    /// Silahlı pikap: nişancı koltuğundaki (roketatarda sürücü) oyuncunun sol tık ateşi.
-    /// HMG 450 RPM, TOW (tel güdümlü, şarjör 1), roket 12 tüp. Mühimmat: kural 7 (creative ammo box / yaratıcı mod sınırsız).
-    /// TOW mermisi `medium_anti_ground_missile` eşyası yok; `sbw:javelin_missile` yerine kullanılır. Roket: `sbw:rpg_rocket_standard`.
-    fn step_turret(&self, host: &mut dyn Host) {
-        let Some(player) = host.acting_player() else { return };
-        let uuid = player.uuid;
-        let mut w = self.turret.lock().unwrap();
-        // shortcut: besleme tek oyunculu; mixin UUID'si (level.player_uuid) API oyuncu UUID'siyle eşleşmiyor,
-        // bu yüzden UUID karşılaştırılmaz. Çok oyunculu araç silahı gelince besleme oyuncu başına olmalı.
-        let Some(feed) = wb::feed().filter(|f| f.armed_seat && f.weapon != 0) else {
-            w.hmg_acc = 1.0;
-            w.was_fire = false;
-            return;
-        };
-        w.owner = uuid;
-        let fire = wb::fire_held();
-        let edge = fire && !w.was_fire;
-        w.was_fire = fire;
-        let now = SERVER_TICKS.load(Ordering::Relaxed);
-        // Araç silahlarında mermi şartı askıda (kullanıcı, 2026-12-07); şarjör sistemi sonra.
-        let unlimited = true;
-        let owner_eid = if player.entity_id > 0 { player.entity_id as u64 } else { u64::MAX };
-        let (muzzle, dir) = (v3(feed.muzzle), v3(feed.dir));
-        let direct = |item: &'static str| AmmoLookup::Direct { item, per_item: 1 };
-        match feed.weapon {
-            1 => {
-                if !fire {
-                    w.hmg_acc = 1.0;
-                    return;
-                }
-                w.hmg_acc += 450.0 / 1200.0;
-                if w.hmg_acc < 1.0 {
-                    return;
-                }
-                let heavy = AmmoLookup::Boxed { item: "sbw:heavy_ammo", key: "heavy" };
-                if !unlimited && consume_reserve_for(host, heavy, 1) == 0 {
-                    w.hmg_acc = 1.0;
-                    if edge {
-                        let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
-                    }
-                    return;
-                }
-                w.hmg_acc -= 1.0;
-                let shot = apply_calibrated_spread(dir, 0.25, &mut w.rng);
-                let mut bullet = Bullet::new(muzzle, shot.normalize() * 25.0, 40.0, DEFAULT_HEADSHOT, owner_eid);
-                bullet.bypass_armor = 0.6;
-                let mut flights = self.flights.lock().unwrap();
-                if flights.len() >= MAX_FLIGHTS {
-                    flights.remove(0);
-                }
-                flights.push(Flight {
-                    dimension: player.dimension.clone(),
-                    owner: uuid,
-                    bullet,
-                    first_segment: true,
-                    hit_kind: HitKind::Bullet,
-                    special: false,
-                });
-                Self::refresh_queries_locked(&flights, &self.queries, &player.dimension);
-                drop(flights);
-                let _ = host.play_sound("sbw:m_2_hb_fire_3p", feed.muzzle, 7, 4.0, 1.0);
-                wb::mark_turret_shot();
-            }
-            2 => {
-                if !edge || now < w.tow_ready_at {
-                    return;
-                }
-                if !unlimited && consume_reserve_for(host, direct("sbw:javelin_missile"), 1) == 0 {
-                    let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
-                    return;
-                }
-                w.tow_ready_at = now + TOW_RELOAD_TICKS;
-                let params = OrdnanceParams {
-                    speed: 3.0, max_speed: 3.0, accel: 0.0, gravity: 0.0, drag: 0.0, turn_rate: 0.25,
-                    top_attack: false, impact_detonate: true, bounces: false, fuse_ticks: 0, smoke_ticks: 0,
-                    max_life: 400, explosion_damage: 60.0, explosion_radius: 8.0, direct_damage: 600.0,
-                };
-                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::JavelinMissile, muzzle, dir, params, owner_eid, true);
-                let _ = host.play_sound("sbw:bmp_2_missile_fire_3p", feed.muzzle, 7, 4.0, 1.0);
-                wb::mark_turret_shot();
-            }
-            3 => {
-                if w.rocket_tubes == 0 && now >= w.rocket_reload_until {
-                    w.rocket_tubes = ROCKET_TUBES;
-                }
-                if !fire || w.rocket_tubes == 0 || now < w.rocket_next {
-                    return;
-                }
-                if !unlimited && consume_reserve_for(host, direct("sbw:rpg_rocket_standard"), 1) == 0 {
-                    if edge {
-                        let _ = host.play_sound(SND_DRY, feed.muzzle, 8, 1.0, 1.0);
-                    }
-                    return;
-                }
-                w.rocket_tubes -= 1;
-                w.rocket_next = now + ROCKET_INTERVAL_TICKS;
-                if w.rocket_tubes == 0 {
-                    w.rocket_reload_until = now + ROCKET_RELOAD_TICKS;
-                }
-                let shot = apply_calibrated_spread(dir, 0.5, &mut w.rng);
-                let params = OrdnanceParams {
-                    speed: 10.0, max_speed: 10.0, accel: 0.0, gravity: 0.05, drag: 0.0, turn_rate: 0.0,
-                    top_attack: false, impact_detonate: true, bounces: false, fuse_ticks: 0, smoke_ticks: 0,
-                    max_life: 200, explosion_damage: 100.0, explosion_radius: 5.0, direct_damage: 500.0,
-                };
-                self.spawn_turret_ordnance(&player.dimension, uuid, OrdnanceKind::RocketStandard, muzzle, shot, params, owner_eid, false);
-                let _ = host.play_sound("sbw:medium_rocket_fire", feed.muzzle, 7, 4.0, 1.0);
-                wb::mark_turret_shot();
-            }
-            _ => {}
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn spawn_turret_ordnance(
-        &self,
-        dimension: &str,
-        owner: u128,
-        kind: OrdnanceKind,
-        pos: Vec3,
-        dir: Vec3,
-        params: OrdnanceParams,
-        owner_eid: u64,
-        wire: bool,
-    ) {
-        let oid = self.next_ord_id.fetch_add(1, Ordering::Relaxed);
-        let ent = OrdnanceEntity::spawn(oid, kind, pos, dir, Vec3::ZERO, params, owner_eid, None);
-        let mut ords = self.ordnances.lock().unwrap();
-        if ords.len() >= MAX_ORDNANCES {
-            ords.remove(0);
-        }
-        ords.push(ServerOrdnance { dimension: dimension.to_owned(), owner, ent, last_target_pos: None, wire });
-        Self::refresh_ord_queries_locked(&ords, &self.ord_queries, dimension);
-    }
 
     fn step_ordnances(&self, host: &mut dyn Host, dimension: &str) {
-        struct Detonation {
-            owner: u128,
-            kind: OrdnanceKind,
-            at: Vec3,
-            params: OrdnanceParams,
-            direct_entity: Option<u32>,
-            direct_damage: f64,
-        }
+        Self::zone_particles(host, dimension);
 
         let shooters: HashMap<u128, Shooter> = self.shooters.lock().unwrap().clone();
         let by_eid: HashMap<u64, [f64; 3]> = shooters.values().map(|s| (s.entity_id, s.feet)).collect();
@@ -1751,18 +2179,22 @@ impl Mod {
             }
             let h: &dyn Host = &*host;
             // TOW teli: sahibin nişancı koltuğundaki bakış ışınının ilk dolu bloğu (en çok 300 blok).
-            let tow_owner = self.turret.lock().unwrap().owner;
-            let wire_aim = wb::feed().filter(|f| f.weapon == 2 && f.armed_seat).map(|f| {
-                let world = ServerWorld {
-                    host: h,
-                    dimension,
-                    owner_player: tow_owner,
-                    shooters: &by_eid,
-                    eyes: Default::default(),
-                };
-                let (eye, reach) = (v3(f.eye), v3(f.look) * 300.0);
-                (tow_owner, first_solid_block(&world, eye, reach).map_or(eye + reach, |(t, _, _)| eye + reach * t))
-            });
+            let wire_owners: HashSet<u128> = ords.iter().filter(|o| o.wire && o.dimension == dimension).map(|o| o.owner).collect();
+            let wire_aims: HashMap<u128, Vec3> = wire_owners
+                .into_iter()
+                .filter_map(|owner| {
+                    let f = wb::feed_for(owner).filter(|f| f.weapon == 2 && f.armed_seat)?;
+                    let world = ServerWorld {
+                        host: h,
+                        dimension,
+                        owner_player: owner,
+                        shooters: &by_eid,
+                        eyes: Default::default(),
+                    };
+                    let (eye, reach) = (v3(f.eye), v3(f.look) * 300.0);
+                    Some((owner, first_solid_block(&world, eye, reach).map_or(eye + reach, |(t, _, _)| eye + reach * t)))
+                })
+                .collect();
             ords.retain_mut(|o| {
                 if o.dimension != dimension {
                     return true;
@@ -1771,7 +2203,7 @@ impl Mod {
                     .ent
                     .locked_target
                     .and_then(|tid| entity_centers.get(&tid).copied())
-                    .or_else(|| wire_aim.filter(|(owner, _)| o.wire && *owner == o.owner).map(|(_, p)| p));
+                    .or_else(|| o.wire.then(|| wire_aims.get(&o.owner).copied()).flatten());
                 if let Some(tp) = tpos {
                     o.last_target_pos = Some(arr(tp));
                 }
@@ -1797,7 +2229,8 @@ impl Mod {
                         snaps.push(OrdnanceSnap {
                             id: o.ent.id,
                             kind: o.ent.kind as u8,
-                            flags: 0,
+                            // Üst 4 bit: roket yükü (istemci 3B modeli seçer).
+                            flags: o.payload << 4,
                             pos: arr(o.ent.pos),
                             vel: [o.ent.vel.x as f32, o.ent.vel.y as f32, o.ent.vel.z as f32],
                         });
@@ -1822,6 +2255,8 @@ impl Mod {
                             params: o.ent.params,
                             direct_entity,
                             direct_damage,
+                            ignore_entity: 0,
+                            payload: o.payload,
                         });
                         false
                     }
@@ -1900,92 +2335,179 @@ impl Mod {
             );
         }
 
-        for d in detonations {
+        for d in &detonations {
+            if d.payload == 4 {
+                // Körlük roketi: patlama/hasar yok; geniş alanda 2 dk körlük + bulantı + parlama.
+                let p = arr(d.at);
+                wb::add_effect_zone(dimension, p, 32.0, 4, 20, ROCKET_PAYLOAD_TICKS as i32);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flash), None, p, [0.5, 0.5, 0.5], 0.0, 6);
+                let _ = host.send_particles(&ParticleOptions::simple(ParticleType::EndRod), None, p, [3.0, 3.0, 3.0], 0.3, 80);
+                let _ = host.play_sound("minecraft:entity.firework_rocket.large_blast", p, 7, 6.0, 1.6);
+                continue;
+            }
+            apply_detonation(host, dimension, &players, d);
             let p = arr(d.at);
-            if let Some(eid) = d.direct_entity
-                && d.direct_damage > 0.0
-            {
-                wb::queue_damage(
-                    dimension,
-                    eid,
-                    d.direct_damage as f32,
-                    Some(d.owner),
-                    false,
-                    HitKind::Explosion,
-                    Some(p),
-                );
-            }
-            let r = d.params.explosion_radius;
-            if r > 0.0 && d.params.explosion_damage > 0.0 {
-                let lo = [d.at.x - r, d.at.y - r, d.at.z - r];
-                let hi = [d.at.x + r, d.at.y + r, d.at.z + r];
-                for e in wb::entities_in(dimension, lo, hi) {
-                    if e.player == Some(d.owner) {
-                        continue;
-                    }
-                    let cx = d.at.x.clamp(e.min[0], e.max[0]);
-                    let cy = d.at.y.clamp(e.min[1], e.max[1]);
-                    let cz = d.at.z.clamp(e.min[2], e.max[2]);
-                    let dist = (d.at - Vec3::new(cx, cy, cz)).length();
-                    let dmg = explosion_damage_at(d.params.explosion_damage, r, dist);
-                    if dmg > 0.1 {
-                        wb::queue_damage(
-                            dimension,
-                            e.entity_id,
-                            dmg as f32,
-                            Some(d.owner),
-                            false,
-                            HitKind::Explosion,
-                            Some(p),
-                        );
-                    }
+            match d.payload {
+                1 => {
+                    wb::queue_explosion(dimension, p, 2.5, true, false);
+                    wb::add_effect_zone(dimension, p, 6.0, 1, ROCKET_PAYLOAD_TICKS, 80);
                 }
-            }
-            let blast_r = block_blast_radius(r);
-            if blast_r > 0.0 {
-                wb::queue_explosion(dimension, p, blast_r, false, true);
-            }
-            let _ = host.send_particles(
-                &ParticleOptions::simple(ParticleType::ExplosionEmitter),
-                None,
-                p,
-                [0.2, 0.2, 0.2],
-                0.0,
-                1,
-            );
-            let _ = host.send_particles(
-                &ParticleOptions::simple(ParticleType::Explosion),
-                None,
-                p,
-                [1.0, 1.0, 1.0],
-                0.1,
-                4,
-            );
-            let _ = host.send_particles(
-                &ParticleOptions::simple(ParticleType::LargeSmoke),
-                None,
-                p,
-                [1.2, 1.2, 1.2],
-                0.05,
-                8,
-            );
-            let bmsg = BlastMsg {
-                kind: d.kind.blast_sound_kind(),
-                radius: r as f32,
-                pos: p,
-            }
-            .encode();
-            for pl in &players {
-                if pl.dimension != dimension {
-                    continue;
+                2 => wb::add_effect_zone(dimension, p, 7.0, 2, ROCKET_PAYLOAD_TICKS, 60),
+                3 => {
+                    let mut params = OrdnanceParams::for_grenade(OrdnanceKind::SmokeGrenade);
+                    params.speed = 0.0;
+                    params.max_speed = 0.0;
+                    params.fuse_ticks = 1;
+                    params.smoke_ticks = ROCKET_PAYLOAD_TICKS as u32;
+                    params.max_life = ROCKET_PAYLOAD_TICKS as u32 + 40;
+                    self.spawn_turret_ordnance(dimension, d.owner, OrdnanceKind::SmokeGrenade, d.at + Vec3::new(0.0, 0.3, 0.0), Vec3::new(0.0, 1.0, 0.0), params, u64::MAX, false, None);
                 }
-                let d2: f64 = (0..3).map(|i| (pl.position[i] - p[i]).powi(2)).sum();
-                if d2 < 240.0 * 240.0 {
-                    let _ = host.net_send_to_player(pl.uuid, CH_BLAST, &bmsg);
-                }
+                _ => {}
             }
         }
     }
+
+    /// Roket yük alanlarının partikülleri (yangın / zehir); 4 tickte bir.
+    fn zone_particles(host: &mut dyn Host, dimension: &str) {
+        if !SERVER_TICKS.load(Ordering::Relaxed).is_multiple_of(4) {
+            return;
+        }
+        for z in wb::effect_zones(dimension) {
+            let r = z.radius * 0.6;
+            let c = z.center;
+            match z.kind {
+                1 => {
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, c, [r, 0.3, r], 0.02, 14);
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, c, [r, 0.6, r], 0.02, 3);
+                }
+                2 => {
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Witch), None, c, [r, 0.5, r], 0.02, 12);
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ItemSlime), None, c, [r, 0.3, r], 0.02, 6);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Roket mühimmat eşyasından yük türü (ServerOrdnance::payload).
+/// Yalnız görsel: sürü dronu (3B dron modeli ile çizilir, patlama normal).
+const PAYLOAD_SWARM_DRONE: u8 = 5;
+/// Bir sürü dron atışındaki dron sayısı.
+const SWARM_SIZE: usize = 6;
+
+fn rocket_payload(item: &str) -> u8 {
+    match item {
+        "sbw:rocket_incendiary" => 1,
+        "sbw:rocket_poison" => 2,
+        "sbw:rocket_smoke" => 3,
+        "sbw:rocket_flash" => 4,
+        _ => 0,
+    }
+}
+
+/// Bir patlamanın etkisi: doğrudan hasar, alan hasarı, blok patlaması, parçacık ve ses.
+struct Detonation {
+    owner: u128,
+    kind: OrdnanceKind,
+    at: Vec3,
+    params: OrdnanceParams,
+    direct_entity: Option<u32>,
+    direct_damage: f64,
+    /// Alan hasarının atlayacağı varlık (kendi aracı); 0 = yok.
+    ignore_entity: u32,
+    payload: u8,
+}
+
+fn apply_detonation(
+    host: &mut dyn Host,
+    dimension: &str,
+    players: &[horizon_client::mod_api::NativeServerPlayer],
+    d: &Detonation,
+) {
+        let p = arr(d.at);
+        if let Some(eid) = d.direct_entity
+            && d.direct_damage > 0.0
+        {
+            wb::queue_damage(
+                dimension,
+                eid,
+                d.direct_damage as f32,
+                Some(d.owner),
+                false,
+                HitKind::Explosion,
+                Some(p),
+            );
+        }
+        let r = d.params.explosion_radius;
+        if r > 0.0 && d.params.explosion_damage > 0.0 {
+            let lo = [d.at.x - r, d.at.y - r, d.at.z - r];
+            let hi = [d.at.x + r, d.at.y + r, d.at.z + r];
+            for e in wb::entities_in(dimension, lo, hi) {
+                if e.player == Some(d.owner) || (d.ignore_entity != 0 && e.entity_id == d.ignore_entity) {
+                    continue;
+                }
+                let cx = d.at.x.clamp(e.min[0], e.max[0]);
+                let cy = d.at.y.clamp(e.min[1], e.max[1]);
+                let cz = d.at.z.clamp(e.min[2], e.max[2]);
+                let dist = (d.at - Vec3::new(cx, cy, cz)).length();
+                let dmg = explosion_damage_at(d.params.explosion_damage, r, dist);
+                if dmg > 0.1 {
+                    wb::queue_damage(
+                        dimension,
+                        e.entity_id,
+                        dmg as f32,
+                        Some(d.owner),
+                        false,
+                        HitKind::Explosion,
+                        Some(p),
+                    );
+                }
+            }
+        }
+        let blast_r = block_blast_radius(r);
+        if blast_r > 0.0 {
+            wb::queue_explosion(dimension, p, blast_r, false, true);
+        }
+        let _ = host.send_particles(
+            &ParticleOptions::simple(ParticleType::ExplosionEmitter),
+            None,
+            p,
+            [0.2, 0.2, 0.2],
+            0.0,
+            1,
+        );
+        let _ = host.send_particles(
+            &ParticleOptions::simple(ParticleType::Explosion),
+            None,
+            p,
+            [1.0, 1.0, 1.0],
+            0.1,
+            4,
+        );
+        let _ = host.send_particles(
+            &ParticleOptions::simple(ParticleType::LargeSmoke),
+            None,
+            p,
+            [1.2, 1.2, 1.2],
+            0.05,
+            8,
+        );
+        let bmsg = BlastMsg {
+            kind: d.kind.blast_sound_kind(),
+            radius: r as f32,
+            pos: p,
+        }
+        .encode();
+        for pl in players {
+            if pl.dimension != dimension {
+                continue;
+            }
+            let d2: f64 = (0..3).map(|i| (pl.position[i] - p[i]).powi(2)).sum();
+            if d2 < 240.0 * 240.0 {
+                let _ = host.net_send_to_player(pl.uuid, CH_BLAST, &bmsg);
+            }
+        }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2074,6 +2596,7 @@ impl Hooks for Mod {
             return;
         }
         self.cam.lock().unwrap().cam.client_tick();
+        self.send_vinput(host);
         let held_grenade = if host.playing() { Self::held_grenade(host) } else { None };
         let cancel_grenade = {
             let mut active = self.client_grenade.lock().unwrap();
@@ -2083,6 +2606,13 @@ impl Hooks for Mod {
             let _ = host.net_send_to_server(CH_GRENADE_INPUT, &GrenadeInput::Cancel.encode());
         }
         let cur_gun = if host.playing() { self.held_gun(host) } else { None };
+        if cur_gun.is_some()
+            && let Some(p) = host.player()
+        {
+            let mut msg = p.yaw.to_be_bytes().to_vec();
+            msg.extend_from_slice(&p.pitch.to_be_bytes());
+            let _ = host.net_send_to_server(CH_LOOK, &msg);
+        }
         if cur_gun.is_none_or(|index| self.guns_def[index].id != "bocek") {
             let cancelled = self.visuals.lock().unwrap().bow_draw_started.take().is_some();
             if cancelled {
@@ -2127,7 +2657,29 @@ impl Hooks for Mod {
     fn player_tick(&self, host: &mut dyn Host, _event: &mut PlayerTickEvent) {
         if !host.window() {
             self.step_turret(host);
+            self.send_vfeed(host);
         }
+    }
+
+    /// Ayarlar > Modlar: modun satırı ve ayarlanabilir tuşları.
+    fn mods(&self, _host: &mut dyn Host, event: &mut ModsEvent<'_>) {
+        event.mods.push(NativeMod {
+            id: "sbw".to_owned(),
+            title: format!("Superb Warfare {}", env!("CARGO_PKG_VERSION")),
+            description: "Superb Warfare silahlari, patlayicilar ve araclar (Horizon portu)".to_owned(),
+            keys: wb::MOD_KEYS.iter().map(|&(n, l, d)| [n.to_owned(), l.to_owned(), d.to_owned()]).collect(),
+        });
+    }
+
+    fn player_logged_out(&self, _host: &mut dyn Host, event: &mut PlayerLoggedOutEvent) {
+        wb::forget_player(event.player);
+        self.turret.lock().unwrap().remove(&event.player);
+        self.manual_lock.lock().unwrap().remove(&event.player);
+        for base in [0x5B00_0001, 0x5B00_0002, 0x5B00_0003, 0x5448_4C01, 0x5241_4401] {
+            wb::remove_query(player_query(base, event.player));
+        }
+        self.thermal_players.lock().unwrap().remove(&event.player);
+        self.radar_players.lock().unwrap().remove(&event.player);
     }
 
     fn player_logged_in(&self, host: &mut dyn Host, event: &mut PlayerLoggedInEvent) {
@@ -2141,10 +2693,28 @@ impl Hooks for Mod {
         if !host.window() {
             return;
         }
+        // Ayarlar > Modlar'da değiştirilen tuş, kodun beklediği varsayılana çevrilir.
+        let canonical = canonical_key(&*host, event.key);
+        let key = canonical.as_str();
         if event.pressed && !host.playing() {
             return;
         }
-        if event.key == "key.mouse.left" {
+        if event.pressed
+            && key == "key.keyboard.k"
+            && wb::feed().is_some()
+        {
+            let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
+            self.vision_mode.store(next, Ordering::Relaxed);
+            return;
+        }
+        if key == "key.keyboard.x" {
+            // Basınca yeni hedef aranır; bırakınca kilit hedef kaybolana kadar korunur (sunucu, `sbw:vinput`).
+            wb::with_client_input(|i| i.lock = event.pressed);
+            if wb::feed().is_some_and(|f| f.armed_seat) {
+                return;
+            }
+        }
+        if key == "key.mouse.left" {
             let holding_bow = self.held_gun(host).is_some_and(|index| self.guns_def[index].id == "bocek");
             if event.pressed && holding_bow {
                 let started = {
@@ -2169,7 +2739,7 @@ impl Hooks for Mod {
                 return;
             }
         }
-        if event.key == "key.mouse.right" {
+        if key == "key.mouse.right" {
             let held = Self::held_grenade(host);
             let mut active = self.client_grenade.lock().unwrap();
             if event.pressed && let Some(kind) = held {
@@ -2192,7 +2762,7 @@ impl Hooks for Mod {
         let holding = |host: &dyn Host| self.held_gun(host).is_some();
 
         if event.pressed && holding(host) {
-            match event.key {
+            match key {
                 "key.keyboard.b" => {
                     let mut v = self.visuals.lock().unwrap();
                     v.att_menu_open = !v.att_menu_open;
@@ -2230,7 +2800,7 @@ impl Hooks for Mod {
             }
         }
 
-        let input = match (event.key, event.pressed) {
+        let input = match (key, event.pressed) {
             ("key.mouse.left", true) => {
                 if !holding(host) {
                     return;
@@ -2322,6 +2892,24 @@ impl Hooks for Mod {
             }
             return;
         }
+        if event.channel == vnet::CH_VINPUT {
+            if let Some(i) = VInput::decode(event.data) {
+                wb::set_input(event.player, wb::VehicleInput {
+                    fire: i.fire, aim: i.aim, lock: i.lock, seat: i.seat, weapon: i.weapon, ammo: i.ammo,
+                    vision: i.vision, smoke_n: i.smoke_n, hover_n: i.hover_n,
+                });
+            }
+            return;
+        }
+        if event.channel == CH_LOOK {
+            if let [a, b, c, d, e, f, g, h] = *event.data {
+                let (yaw, pitch) = (f32::from_be_bytes([a, b, c, d]), f32::from_be_bytes([e, f, g, h]));
+                if yaw.is_finite() && pitch.is_finite() {
+                    self.client_looks.lock().unwrap().insert(event.player, (yaw, pitch.clamp(-90.0, 90.0)));
+                }
+            }
+            return;
+        }
         if event.channel != proto::CH_INPUT {
             return;
         }
@@ -2355,6 +2943,9 @@ impl Hooks for Mod {
             self.handle_ammo_box_use(host);
             return Flow::Cancel;
         }
+        if self.handle_tactical_use(host, &event.stack.item, None) {
+            return Flow::Cancel;
+        }
         if grenade_kind_for(&event.stack.item).is_some() {
             return Flow::Cancel;
         }
@@ -2366,6 +2957,14 @@ impl Hooks for Mod {
             self.handle_ammo_box_use(host);
             return Flow::Cancel;
         }
+        let target_pos = [
+            f64::from(event.pos[0]) + 0.5,
+            f64::from(event.pos[1]) + 1.05,
+            f64::from(event.pos[2]) + 0.5,
+        ];
+        if self.handle_tactical_use(host, &event.stack.item, Some(target_pos)) {
+            return Flow::Cancel;
+        }
         if grenade_kind_for(&event.stack.item).is_some() {
             return Flow::Cancel;
         }
@@ -2373,6 +2972,7 @@ impl Hooks for Mod {
     }
 
     fn tooltip(&self, host: &dyn Host, event: &mut TooltipEvent<'_>) {
+        vehicle_tooltip::append(&event.stack.item, &mut *event.lines);
         if &*event.stack.item == "sbw:ammo_box" {
             let c = read_box_counts(host, event.stack);
             event.lines.push((Text::literal(format!("Tabanca: {} | Tufek: {}", c[0], c[1])), 0xFF_AA_AA_AA));
@@ -2468,6 +3068,58 @@ impl Hooks for Mod {
         self.report_hits(host);
         self.step_bullets(host, event.dimension);
         self.step_ordnances(host, event.dimension);
+        self.step_deployables(host, event.dimension);
+        self.send_deployables(host, event.dimension);
+        self.step_sensor_drones(host, event.dimension);
+        self.send_vstates(host, event.dimension);
+        // Broken (enkaz) araçlar: hasarlı görünüm için duman + alev; enkaz canı bitince duman bulutu.
+        if SERVER_TICKS.load(Ordering::Relaxed).is_multiple_of(4) {
+            for pos in wb::broken_positions(event.dimension) {
+                let _ = host.send_particles(
+                    &ParticleOptions::simple(ParticleType::LargeSmoke),
+                    None,
+                    pos,
+                    [0.65, 0.35, 0.65],
+                    0.04,
+                    4,
+                );
+                let _ = host.send_particles(
+                    &ParticleOptions::simple(ParticleType::Flame),
+                    None,
+                    [pos[0], pos[1] - 0.3, pos[2]],
+                    [0.45, 0.2, 0.45],
+                    0.02,
+                    2,
+                );
+            }
+        }
+        for pos in wb::take_wreck_blasts(event.dimension) {
+            let _ = host.send_particles(
+                &ParticleOptions::simple(ParticleType::ExplosionEmitter),
+                None,
+                pos,
+                [0.8, 0.5, 0.8],
+                0.0,
+                3,
+            );
+            let _ = host.send_particles(
+                &ParticleOptions::simple(ParticleType::CampfireCosySmoke),
+                None,
+                [pos[0], pos[1] + 0.6, pos[2]],
+                [1.4, 0.9, 1.4],
+                0.04,
+                28,
+            );
+            let _ = host.send_particles(
+                &ParticleOptions::simple(ParticleType::LargeSmoke),
+                None,
+                pos,
+                [1.2, 0.8, 1.2],
+                0.08,
+                24,
+            );
+        }
+        self.step_thermal(host, event.dimension);
     }
 
     fn net_from_server(&self, host: &mut dyn Host, event: &mut NetFromServerEvent) {
@@ -2580,6 +3232,70 @@ impl Hooks for Mod {
                     }
                     self.visuals.lock().unwrap().vm.finish_reload();
                 }
+            }
+            c if c == vnet::CH_RADAR => {
+                if let Some(list) = vnet::decode_radar(event.data) {
+                    self.client_vehicle.lock().unwrap().radar = list;
+                }
+            }
+            c if c == CH_SDRONES => {
+                if let Some(snaps) = decode_ordnance_batch(event.data) {
+                    hud_draw::update_sensor_drones(&snaps);
+                }
+            }
+            c if c == vnet::CH_DEPLOY => {
+                if let Some(list) = vnet::decode_deploy(event.data) {
+                    self.client_vehicle.lock().unwrap().deployables = list;
+                }
+            }
+            c if c == vnet::CH_THERMAL => {
+                if let Some(boxes) = vnet::decode_thermal(event.data) {
+                    self.client_vehicle.lock().unwrap().thermal = boxes;
+                }
+            }
+            c if c == CH_VISION => {
+                if let [mode @ 0..=2] = *event.data {
+                    self.vision_mode.store(mode, Ordering::Relaxed);
+                }
+            }
+            c if c == vnet::CH_VSTATE => {
+                let Some(batch) = vnet::decode_vstate_batch(event.data) else { return };
+                let states: Vec<wb::VehicleState> = batch
+                    .iter()
+                    .map(|s| wb::VehicleState {
+                        id: s.id,
+                        pos: [0.0; 3],
+                        view: wb::VehicleView {
+                            turrets: s.turrets, wheel: s.wheel, steer: s.steer, speed: s.speed, tracks: s.tracks,
+                            roll_deg: s.roll_deg, pitch_deg: s.pitch_deg, prop_deg: s.prop_deg,
+                            main_rotor_deg: s.main_rotor_deg, tail_rotor_deg: s.tail_rotor_deg,
+                        },
+                        broken: s.broken,
+                        shots: s.shots,
+                        shot_turret: s.shot_turret,
+                    })
+                    .collect();
+                wb::apply_client_vstates(&states);
+            }
+            c if c == vnet::CH_VFEED => {
+                let Some(m) = VFeed::decode(event.data) else { return };
+                wb::set_client_feed(wb::VehicleFeed {
+                    stamp_ms: 0, uuid: m.uuid, vehicle: m.vehicle, weapon: m.weapon, weapon_idx: m.weapon_idx,
+                    weapon_count: m.weapon_count, ammo_idx: m.ammo_idx, turret_idx: m.turret_idx,
+                    smoke_origin: m.smoke_origin, hull_yaw: m.hull_yaw, armed_seat: m.armed_seat, seat: m.seat,
+                    seat_count: m.seat_count, armed_mask: m.armed_mask, muzzle: m.muzzle, dir: m.dir, eye: m.eye,
+                    look: m.look, health: m.health, max_health: m.max_health, broken: m.broken,
+                    vehicle_pos: m.vehicle_pos, is_aircraft: m.is_aircraft, altitude: m.altitude,
+                    fuel_ratio: m.fuel_ratio, is_drone: m.is_drone, hover_locked: m.hover_locked,
+                    camera_drone: m.camera_drone,
+                });
+                let mut cv = self.client_vehicle.lock().unwrap();
+                cv.hud_name = m.hud_name;
+                cv.hud_status = m.hud_status;
+                cv.hud_reload = m.hud_reload;
+                cv.lock = m.lock;
+                cv.drone_bomb_used = m.drone_bomb_used;
+                cv.jammed = m.jammed;
             }
             c if c == CH_META => {
                 let Some(meta) = MetaMsg::decode(event.data) else { return };
@@ -2790,10 +3506,17 @@ impl Hooks for Mod {
         }
         let v = self.visuals.lock().unwrap();
         if v.gun_idx.is_none() {
-            // Araç nişancısı sağ tıkla zoom (HMG 2.5x, TOW 4x, roket 2x).
-            let f = wb::feed().filter(|f| f.armed_seat && wb::aim_held())?;
-            let factor = match f.weapon { 1 => 2.5, 2 => 4.0, _ => 2.0 };
-            return Some(NativeZoom { factor, smooth: true, turn: 1.0 / factor });
+            // Araç nişancısı sağ tıkla zoom (HMG 2.5x, TOW 4x, roket 2x, tank 3x; hassasiyet Kayıt 29).
+            let f = wb::feed().filter(|f| f.armed_seat && wb::client_input().aim)?;
+            let factor = vw::weapon(f.weapon).map_or(2.0, |w| w.zoom);
+            let turn = if f.weapon == vw::W_COMMANDER_MG {
+                0.57
+            } else if vehicle_hud::is_tank_weapon(f.weapon) {
+                0.45
+            } else {
+                1.0 / factor
+            };
+            return Some(NativeZoom { factor, smooth: true, turn });
         }
         let g = v.gun_idx?;
         let def = &self.guns_def[g];
@@ -2806,7 +3529,13 @@ impl Hooks for Mod {
     }
 
     fn render_hand(&self, host: &dyn Host, event: &mut RenderHandEvent<'_>) -> Flow {
-        if !host.window() || event.hand != Hand::Main {
+        if !host.window() {
+            return Flow::Continue;
+        }
+        if wb::feed().is_some_and(|f| f.is_drone) {
+            return Flow::Cancel;
+        }
+        if event.hand != Hand::Main {
             return Flow::Continue;
         }
         if let Some((true, _)) = self.client_scope_state(host) {
@@ -2862,6 +3591,26 @@ impl Hooks for Mod {
 
     fn gui_layer_pre(&self, host: &mut dyn Host, event: &mut GuiLayerPreEvent<'_>) -> Flow {
         if host.window()
+            && wb::feed().is_some_and(|f| f.is_drone)
+            && matches!(
+                event.layer,
+                "minecraft:hotbar"
+                    | "minecraft:player_health"
+                    | "minecraft:food_level"
+                    | "minecraft:experience_bar"
+                    | "minecraft:experience_level"
+                    | "minecraft:armor_level"
+            )
+        {
+            return Flow::Cancel;
+        }
+        if host.window()
+            && event.layer == "minecraft:vehicle_health"
+            && wb::feed().is_some()
+        {
+            return Flow::Cancel;
+        }
+        if host.window()
             && event.layer == "minecraft:crosshair"
             && (self.held_gun(host).is_some() || wb::feed().is_some_and(|f| f.armed_seat))
         {
@@ -2876,13 +3625,15 @@ impl Hooks for Mod {
         }
         let Some(g) = self.held_gun(host) else {
             if let Some(f) = wb::feed().filter(|f| f.armed_seat) {
-                if wb::aim_held() && f.weapon == 2 {
-                    hud_draw::draw_scope_overlay(host, &mut *event.batch);
-                } else if wb::aim_held() {
-                    hud_draw::draw_red_dot(host, &mut *event.batch);
-                    hud_draw::draw_tactical_crosshair(host, &mut *event.batch, 3.0, 1.0);
-                } else {
-                    hud_draw::draw_tactical_crosshair(host, &mut *event.batch, 7.0, 1.0);
+                if !vehicle_hud::is_tank_weapon(f.weapon) {
+                    if wb::client_input().aim && f.weapon == 2 {
+                        hud_draw::draw_scope_overlay(host, &mut *event.batch);
+                    } else if wb::client_input().aim {
+                        hud_draw::draw_red_dot(host, &mut *event.batch);
+                        hud_draw::draw_tactical_crosshair(host, &mut *event.batch, 3.0, 1.0);
+                    } else {
+                        hud_draw::draw_tactical_crosshair(host, &mut *event.batch, 7.0, 1.0);
+                    }
                 }
                 let marker = *self.hit_marker.lock().unwrap();
                 hud_draw::draw_hitmarker(host, &mut *event.batch, marker);
@@ -2987,6 +3738,41 @@ impl Hooks for Mod {
 
         hud_draw::draw_ordnance_primitives(event.primitives, &ordnance, lock_msg);
 
+        // Termal (1) veya Gece Görüşü (2) açıkken yakındaki canlı mob/oyuncuların etrafına çerçeve; kendi aracı ve oyuncu gizli.
+        let vmode = self.vision_mode.load(Ordering::Relaxed);
+        if vmode > 0 && wb::feed().is_some() {
+            let box_col = if vmode == 2 { 0xFF44_FF66 } else { 0xFFFF_DD44 };
+            for (min, max) in &self.client_vehicle.lock().unwrap().thermal {
+                event.primitives.box_outline(*min, *max, box_col, 1.8).through_walls();
+            }
+        }
+
+        // X tuşu manuel kilitlenme: hedefin kırmızı 3B hitbox'ı + hız/yerçekimi kurşun önleme (lead indicator) kutusu.
+        if let Some(ml) = self.client_vehicle.lock().unwrap().lock
+            && let Some(f) = wb::feed().filter(|f| f.armed_seat)
+        {
+            event.primitives.box_outline(ml.min, ml.max, 0xFFFF_3830, 2.5).through_walls();
+            let (bullet_spd, gravity) = vw::weapon(f.weapon)
+                .and_then(|wd| wd.ammo.get(usize::from(f.ammo_idx).min(wd.ammo.len().saturating_sub(1))))
+                .map_or((20.0f64, 0.02f64), |a| (f64::from(a.velocity).max(1.5), f64::from(a.gravity)));
+            let dist = ((ml.pos[0] - f.muzzle[0]).powi(2)
+                + (ml.pos[1] - f.muzzle[1]).powi(2)
+                + (ml.pos[2] - f.muzzle[2]).powi(2))
+            .sqrt();
+            let t = (dist / bullet_spd).clamp(0.0, 60.0);
+            let lead = [
+                ml.pos[0] + ml.vel[0] * t,
+                ml.pos[1] + ml.vel[1] * t + 0.5 * gravity * t * t,
+                ml.pos[2] + ml.vel[2] * t,
+            ];
+            let r = (0.35 + dist * 0.008).min(1.4);
+            event.primitives.line(ml.pos, lead, 0xCC_40FF70, 1.8).through_walls();
+            event
+                .primitives
+                .box_outline([lead[0] - r, lead[1] - r, lead[2] - r], [lead[0] + r, lead[1] + r, lead[2] + r], 0xFF30_FF60, 2.4)
+                .through_walls();
+        }
+
         let muzzle_world = muzzle_off.map(|m| {
             arr(cam + right * f64::from(m[0]) + up * f64::from(m[1]) + fwd * f64::from(m[2]))
         });
@@ -3026,33 +3812,57 @@ impl Hooks for Mod {
             event.primitives.line(arr(seg_start), tr.to, (alpha << 24) | core, 2.2);
             event.primitives.line(arr(seg_start), tr.to, (a_outer << 24) | edge, 1.2);
         }
+        // Yerleştirilmiş C4 ve mayınlar: orijinal 3B modeller (sbw_grenade_models PLACED) + C4 yanıp sönen LED.
+        {
+            let cv = self.client_vehicle.lock().unwrap();
+            let blink = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis() / 500)
+                .is_multiple_of(2);
+            let mut placed = Vec::with_capacity(cv.deployables.len());
+            for &(kind, pos, yaw) in &cv.deployables {
+                let item = match kind {
+                    0 => "sbw:c4_placed",
+                    1 => "sbw:claymore_placed",
+                    2 => "sbw:blu_43_placed",
+                    3 => "sbw:tm_62",
+                    _ => "sbw:ptkm_1r",
+                };
+                placed.push((item, pos, yaw));
+                if blink && kind == DeployableKind::C4 as u8 {
+                    let p = pos;
+                    event.primitives.line([p[0], p[1] + 0.13, p[2]], [p[0], p[1] + 0.17, p[2]], 0xFF_FF2020, 3.0);
+                }
+            }
+            horizon_client::game::sbw_grenade_models::update_placed(placed);
+        }
     }
 
     fn hud(&self, host: &mut dyn Host, event: &mut HudEvent) {
         if let Some(feed) = wb::feed() {
             let name = wb::player_name();
             let name = if name.is_empty() { "Sen" } else { name.as_str() };
-            hud_draw::draw_seat_list(host, &mut *event.batch, feed.seat, feed.seat_count, feed.armed_mask, name);
-            if feed.armed_seat {
-                let now = SERVER_TICKS.load(Ordering::Relaxed);
-                let w = self.turret.lock().unwrap();
-                let (name, status, reload) = match feed.weapon {
-                    1 => ("12.7 mm Agir Makineli", "Mermi: sinirsiz".to_owned(), None),
-                    2 if now >= w.tow_ready_at => ("TOW Fuze", "1/1 hazir".to_owned(), None),
-                    2 => {
-                        let left = w.tow_ready_at - now;
-                        ("TOW Fuze", format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
-                            Some(1.0 - left as f32 / TOW_RELOAD_TICKS as f32))
-                    }
-                    _ if w.rocket_tubes == 0 => {
-                        let left = w.rocket_reload_until.saturating_sub(now);
-                        ("Roketatar", format!("Dolduruluyor {:.1} sn", left as f32 / 20.0),
-                            Some(1.0 - left as f32 / ROCKET_RELOAD_TICKS as f32))
-                    }
-                    _ => ("Roketatar", format!("Roket: {}/{}", w.rocket_tubes, ROCKET_TUBES), None),
-                };
-                hud_draw::draw_vehicle_ammo(host, &mut *event.batch, name, &status, reload);
+            let vmode = self.vision_mode.load(Ordering::Relaxed);
+            let (manual_locked, drone_bomb_used, radar, jammed) = {
+                let cv = self.client_vehicle.lock().unwrap();
+                (cv.lock.is_some(), feed.is_drone && cv.drone_bomb_used, cv.radar.clone(), cv.jammed)
+            };
+            if !feed.is_drone {
+                hud_draw::draw_seat_list(host, &mut *event.batch, feed.seat, feed.seat_count, feed.armed_mask, name);
             }
+            vehicle_hud::draw(&*host, &mut *event.batch, &feed, vmode, manual_locked, drone_bomb_used, &radar, jammed);
+            if !feed.is_drone
+                && feed.armed_seat
+                && vw::weapon(feed.weapon).is_some()
+            {
+                let cv = self.client_vehicle.lock().unwrap();
+                let reload = cv.hud_reload;
+                let (name, status) = (cv.hud_name.clone(), cv.hud_status.clone());
+                drop(cv);
+                hud_draw::draw_vehicle_ammo(host, &mut *event.batch, &name, &status, reload);
+            }
+        } else if self.vision_mode.load(Ordering::Relaxed) != 0 {
+            self.vision_mode.store(0, Ordering::Relaxed);
         }
         let Some(g) = self.held_gun(host) else {
             return;

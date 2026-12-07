@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IIP",
+    "IWW",
+    " R "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:glass_pane",
+    "W": "minecraft:oak_planks",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "sbw:svd",
+    "count": 1
+  }
+}

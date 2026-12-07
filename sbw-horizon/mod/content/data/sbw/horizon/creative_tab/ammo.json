@@ -14,6 +14,10 @@
     "sbw:grenade_40mm",
     "sbw:javelin_missile",
     "sbw:medium_anti_air_missile",
-    "sbw:taser_electrode"
+    "sbw:taser_electrode",
+    "sbw:rocket_incendiary",
+    "sbw:rocket_poison",
+    "sbw:rocket_smoke",
+    "sbw:rocket_flash"
   ]
 }

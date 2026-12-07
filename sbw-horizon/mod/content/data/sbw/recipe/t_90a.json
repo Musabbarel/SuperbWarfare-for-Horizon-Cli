@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BDB",
+    "BRB",
+    "OOO"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "D": "minecraft:diamond",
+    "R": "minecraft:redstone_block",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "sbw:t_90a",
+    "count": 1
+  }
+}

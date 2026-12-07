@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TTT",
+    "IRI",
+    "I I"
+  ],
+  "key": {
+    "T": "minecraft:tnt",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "sbw:type_63",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "ITI",
+    " G "
+  ],
+  "key": {
+    "E": "minecraft:blaze_rod",
+    "I": "minecraft:iron_ingot",
+    "T": "minecraft:tnt",
+    "G": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "sbw:rpg_rocket_tbg",
+    "count": 2
+  }
+}

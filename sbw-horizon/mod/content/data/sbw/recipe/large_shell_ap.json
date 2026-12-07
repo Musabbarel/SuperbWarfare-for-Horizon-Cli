@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IDI",
+    "GGG"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:diamond",
+    "G": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "sbw:large_shell_ap",
+    "count": 2
+  }
+}

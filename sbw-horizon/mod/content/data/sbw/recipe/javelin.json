@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPR",
+    "IBI",
+    "R  "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:glass_pane",
+    "R": "minecraft:redstone",
+    "B": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "sbw:javelin",
+    "count": 1
+  }
+}

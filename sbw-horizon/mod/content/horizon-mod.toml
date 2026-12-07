@@ -1,9 +1,9 @@
-# Icerik modu (kodsuz): hello_gun esyasi. Native modla AYNI id.
+# Icerik modu (modeller, dokular, sesler, tarifler). Native modla AYNI id.
 # Kural: bilinmeyen anahtar reddedilir (deny_unknown_fields, crates/horizon-mods/src/manifest.rs).
 id = "sbw"
-name = "Superb Warfare (Horizon, Faz 0)"
-version = "0.0.1"
-description = "Faz 0 iskeleti: hello_gun"
+name = "Superb Warfare (Horizon)"
+version = "0.1.0"
+description = "Superb Warfare silahlari, patlayicilari ve araclari (resmi olmayan Horizon portu)"
 authors = []
 api = "0.2"
 side = "both"                 # "both" yazilmazsa varsayilan "client": sunucu surum denetimi yok sayar

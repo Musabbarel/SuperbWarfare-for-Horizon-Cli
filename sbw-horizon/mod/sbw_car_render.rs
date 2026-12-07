@@ -10,14 +10,20 @@ fn sbw_car_render(
     if *drawn {
         return;
     }
-    // shortcut: yalnız Sodayo ailesinin parça pivotları (model px, build_vehicle_content.py çıktısı); yeni araç gelince VehicleDef alanına taşı.
-    const PARTS: [(&str, [f32; 3]); 5] = [
-        ("wheel_fl", [2.91229, 10.98149, -8.59971]),
-        ("wheel_fr", [13.08771, 10.98149, -8.59971]),
-        ("wheel_rl", [2.18337, 10.98149, 15.38849]),
-        ("wheel_rr", [13.81663, 10.98149, 15.38849]),
-        ("steer", [4.57026, 15.56711, -0.51538]),
-    ];
+    // 1. şahısta binilen hava aracı veya kapalı/silahlı koltuktayken kendi gövdesi görüşü kapatmasın.
+    let riding_now = game.riding == Some(mob.id);
+    let local_seat_now = crate::game::sbw_car_drive::local_seat();
+    if riding_now
+        && game.camera_type.first_person()
+        && (def.is_air()
+            || def
+                .seats
+                .get(local_seat_now)
+                .is_some_and(|s| !s.weapons.is_empty() || s.hide_rider))
+    {
+        *drawn = true;
+        return;
+    }
     const WHEEL_RADIUS: f32 = 0.5;
     const FRONT_WHEEL_DEGREES: f32 = 30.0;
     const STEER_WHEEL_DEGREES: f32 = 120.0;
@@ -32,9 +38,23 @@ fn sbw_car_render(
         },
     );
 
+    // Tüm araçların görseli sunucudan (`sbw:vstate`) gelir; çok oyunculuda herkes taret/pervaneyi görür.
+    let view = crate::game::sbw_world::client_view(mob.id);
     // Modelin önü -Z, Horizon mob pozunda ileri yön +Z.
     draw.push();
     draw.rotate_about([0.0, 1.0, 0.0], 180.0 + mob.body_yaw - yaw, [0.0; 3]);
+    if crate::game::sbw_world::client_broken(mob.id) {
+        // Broken (enkaz) durumu: gövde hafif çökmüş ve yana eğilmiş görünür.
+        draw.translate([0.0, -0.18, 0.0]);
+        draw.rotate_about([0.0, 0.0, 1.0], 7.0, [0.0; 3]);
+    } else {
+        if view.pitch_deg.abs() > 0.05 {
+            draw.rotate_about([1.0, 0.0, 0.0], view.pitch_deg, [0.0; 3]);
+        }
+        if view.roll_deg.abs() > 0.05 {
+            draw.rotate_about([0.0, 0.0, 1.0], view.roll_deg, [0.0; 3]);
+        }
+    }
     draw.scale([def.world_scale; 3]);
     let stack = horizon_client::items::ItemStack::new(def.model, 1);
     game.native_draw_item(
@@ -45,26 +65,44 @@ fn sbw_car_render(
         mob.id as i32,
     );
 
-    // Tekerlek ve direksiyon ayrı parçalar (tools/build_vehicle_content.py PARTS).
-    // scratch: [1] tekerlek açısı (derece), [2] direksiyon (-1..1), [3] hız (blok/tick).
-    // shortcut: yalnız binilen aracın görsel durumu bilinir (sbw_world::vehicle_view, tek oyunculu);
-    // diğer araçlar dururken çizilir. Çok oyunculuda bu alanlar ağ üzerinden taşınmalı.
-    let view = if game.riding == Some(mob.id) { crate::game::sbw_world::vehicle_view() } else { [0.0; 5] };
-    let (wheel, steer) = (view[2] + view[4] * mob.partial / WHEEL_RADIUS * 57.29578, view[3]);
-    for (part, pivot_px) in PARTS {
+    // Hareketli parçalar (VehicleDef.parts; tools/build_vehicle_content.py PARTS) ayrı eşyalar.
+    let (wheel, steer) = (view.wheel + view.speed * mob.partial / WHEEL_RADIUS * 57.29578, view.steer);
+    for part in def.parts {
         // Model pikseli -> çizim uzayı (blok, öğe merkezi 8 px). DOGRULANMADI: native_draw_item None bağlamında -0.5 kaydırıyor varsayımı.
-        let pivot = pivot_px.map(|v| (v - 8.0) / 16.0);
+        let pivot = part.pivot_px.map(|v| (v - 8.0) / 16.0);
         draw.push();
-        match part {
-            "steer" => draw.rotate_about([0.0, 0.0, 1.0], steer * STEER_WHEEL_DEGREES, pivot),
-            _ => {
-                if part.starts_with("wheel_f") {
+        match part.kind {
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::Steer => {
+                draw.rotate_about([0.0, 0.0, 1.0], steer * STEER_WHEEL_DEGREES, pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::Wheel { front } => {
+                if front {
                     draw.rotate_about([0.0, 1.0, 0.0], -steer * FRONT_WHEEL_DEGREES, pivot);
                 }
                 draw.rotate_about([1.0, 0.0, 0.0], -wheel, pivot);
             }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::Track { left } => {
+                draw.rotate_about([1.0, 0.0, 0.0], -view.tracks[usize::from(!left)], pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::Rudder => {
+                draw.rotate_about([0.0, 1.0, 0.0], -steer * 35.0, pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::Propeller { invert } => {
+                let spin = if invert { -view.prop_deg } else { view.prop_deg };
+                draw.rotate_about([0.0, 0.0, 1.0], spin, pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::MainRotor => {
+                draw.rotate_about([0.0, 1.0, 0.0], view.main_rotor_deg, pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::TailRotor => {
+                draw.rotate_about([1.0, 0.0, 0.0], view.tail_rotor_deg, pivot);
+            }
+            horizon_client::mobs::sbw_vehicle_defs::PartKind::AirProp { axis_y } => {
+                let axis = if axis_y { [0.0, 1.0, 0.0] } else { [0.0, 0.0, 1.0] };
+                draw.rotate_about(axis, view.prop_deg, pivot);
+            }
         }
-        let stack = horizon_client::items::ItemStack::new(&format!("{}_{part}", def.model), 1);
+        let stack = horizon_client::items::ItemStack::new(&format!("{}_{}", def.model, part.name), 1);
         game.native_draw_item(
             draw,
             &stack,
@@ -75,53 +113,44 @@ fn sbw_car_render(
         draw.pop();
     }
 
-    // Taret (yaw) ve namlu (pitch); pivotlar tools/build_vehicle_content.py çıktısı (model px).
+    // Taretler (yaw) ve namlular (pitch), iç içe: çocuk taret ebeveynin dönüşü içinde çizilir (yığıtla gezilir).
     // Dönüş yönleri DOGRULANMADI: yaw pozitif = rotate_about(Y, -yaw) (tekerlek direksiyonuyla aynı kural), pitch yukarı = +X.
-    let turret_px = match def.id {
-        "sbw:sodayo_pick_up_hmg" => Some(([8.0, 22.20328, 14.98578], [8.0, 22.20327, 14.98577], false)),
-        "sbw:sodayo_pick_up_rocket" => Some(([8.0, 18.83254, 15.50779], [8.0, 22.62288, 16.69227], true)),
-        "sbw:sodayo_pick_up_tow" => Some(([8.0, 18.3551, 16.74694], [8.0, 19.55557, 16.74694], true)),
-        _ => None,
-    };
-    // Üçüncü alan: taret kemiğinin kendi modeli var mı (HMG'de taretin dışında küp yok, yalnız namlu alt ağacı).
-    // Birinci şahıs nişancı: taret/namlu görüşü kapatmasın diye çizilmez (kullanıcı isteği).
-    let local_gunner = game.riding == Some(mob.id)
-        && game.camera_type.first_person()
-        && def.turret.is_some_and(|t| t.controller == crate::game::sbw_car_drive::local_seat());
-    let turret_px = turret_px.filter(|_| !local_gunner);
-    if let Some((turret_px, barrel_px, has_turret)) = turret_px {
-        let (turret_yaw, barrel_pitch) = (view[0], view[1]);
-        let turret_pivot = turret_px.map(|v| (v - 8.0) / 16.0);
-        let barrel_pivot = barrel_px.map(|v| (v - 8.0) / 16.0);
-        draw.push();
-        draw.rotate_about([0.0, 1.0, 0.0], -turret_yaw, turret_pivot);
-        if has_turret {
-            let stack = horizon_client::items::ItemStack::new(&format!("{}_turret", def.model), 1);
-            game.native_draw_item(
-                draw,
-                &stack,
-                horizon_assets::item_model::DisplayContext::None,
-                None,
-                mob.id as i32,
-            );
+    // Birinci şahıs: yerel nişancının kendi taret/namlusu görüşü kapatmasın diye çizilmez (kullanıcı isteği).
+    let riding = game.riding == Some(mob.id);
+    let local_seat = crate::game::sbw_car_drive::local_seat();
+    let hide_own = riding && game.camera_type.first_person();
+    let shot = crate::game::sbw_world::client_shot(mob.id);
+    // (taret, çıkış mı): çıkışta yaw dönüşünün push'u kapatılır.
+    let mut pending: Vec<(usize, bool)> =
+        def.turrets.iter().enumerate().filter(|(_, t)| t.parent.is_none()).map(|(i, _)| (i, false)).collect();
+    while let Some((i, exiting)) = pending.pop() {
+        if exiting {
+            draw.pop();
+            continue;
         }
+        let turret = &def.turrets[i];
+        let [turret_yaw, barrel_pitch] = view.turrets.get(i).copied().unwrap_or_default();
+        let hidden = hide_own && turret.controller == local_seat;
         draw.push();
-        draw.rotate_about([1.0, 0.0, 0.0], barrel_pitch, barrel_pivot);
-        // Atışta namlu tepmesi: 80 ms'de geri gelir (modelin önü -Z, geri = +Z).
-        let kick = (1.0 - crate::game::sbw_world::turret_shot_age() / 0.08).max(0.0);
-        if kick > 0.0 && game.riding == Some(mob.id) {
-            draw.translate([0.0, 0.0, 0.06 * kick]);
+        draw.rotate_about([0.0, 1.0, 0.0], -turret_yaw, turret.yaw_px.map(|v| (v - 8.0) / 16.0));
+        if let Some(part) = turret.yaw_part.filter(|_| !hidden) {
+            let stack = horizon_client::items::ItemStack::new(&format!("{}_{part}", def.model), 1);
+            game.native_draw_item(draw, &stack, horizon_assets::item_model::DisplayContext::None, None, mob.id as i32);
         }
-        let stack = horizon_client::items::ItemStack::new(&format!("{}_barrel", def.model), 1);
-        game.native_draw_item(
-            draw,
-            &stack,
-            horizon_assets::item_model::DisplayContext::None,
-            None,
-            mob.id as i32,
-        );
-        draw.pop();
-        draw.pop();
+        if let Some(part) = turret.pitch_part.filter(|_| !hidden) {
+            draw.push();
+            draw.rotate_about([1.0, 0.0, 0.0], barrel_pitch, turret.pitch_px.map(|v| (v - 8.0) / 16.0));
+            // Atışta namlu tepmesi: 80 ms'de geri gelir (modelin önü -Z, geri = +Z).
+            let kick = shot.filter(|&(_, t)| t == i).map_or(0.0, |(age, _)| (1.0 - age / 0.08).max(0.0));
+            if kick > 0.0 {
+                draw.translate([0.0, 0.0, 0.06 * kick]);
+            }
+            let stack = horizon_client::items::ItemStack::new(&format!("{}_{part}", def.model), 1);
+            game.native_draw_item(draw, &stack, horizon_assets::item_model::DisplayContext::None, None, mob.id as i32);
+            draw.pop();
+        }
+        pending.push((i, true));
+        pending.extend(def.turrets.iter().enumerate().filter(|(_, c)| c.parent == Some(i)).map(|(c, _)| (c, false)));
     }
     draw.pop();
 

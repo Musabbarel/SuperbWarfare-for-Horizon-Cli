@@ -27,6 +27,39 @@ pub fn update_grenade_models(snaps: &[OrdnanceSnap]) {
             smoking: snap.flags & ORDNANCE_FLAG_SMOKING != 0,
         })
     }));
+    // Roketler (yüke göre renkli 3B küçük roket) ve sürü dronları.
+    let model = |snap: &OrdnanceSnap, item: &'static str| GrenadeModelSnapshot {
+        id: snap.id,
+        item,
+        position: snap.pos,
+        velocity: snap.vel,
+        smoking: false,
+    };
+    sbw_grenade_models::update_rockets(snaps.iter().filter_map(|snap| {
+        let kind = OrdnanceKind::from_u8(snap.kind)?;
+        if !matches!(kind, OrdnanceKind::RocketStandard | OrdnanceKind::RocketTbg) {
+            return None;
+        }
+        Some(model(snap, match snap.flags >> 4 {
+            1 => "sbw:rocket_incendiary",
+            2 => "sbw:rocket_poison",
+            3 => "sbw:rocket_smoke",
+            4 => "sbw:rocket_flash",
+            _ => "sbw:small_rocket_model",
+        }))
+    }));
+    sbw_grenade_models::update_drones(snaps.iter().filter(|s| s.flags >> 4 == 5).map(|s| model(s, "sbw:drone")));
+}
+
+/// Sensör dronları (`sbw:sdrones`): FPV dron modeliyle.
+pub fn update_sensor_drones(snaps: &[OrdnanceSnap]) {
+    sbw_grenade_models::update_sensor_drones(snaps.iter().map(|s| GrenadeModelSnapshot {
+        id: s.id,
+        item: "sbw:drone",
+        position: s.pos,
+        velocity: s.vel,
+        smoking: false,
+    }));
 }
 
 #[inline]

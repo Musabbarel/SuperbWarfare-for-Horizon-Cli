@@ -29,10 +29,21 @@ struct ModelFrames {
 }
 
 static MODELS: Mutex<Option<ModelFrames>> = Mutex::new(None);
+static SHELLS: Mutex<Option<ModelFrames>> = Mutex::new(None);
+static ROCKETS: Mutex<Option<ModelFrames>> = Mutex::new(None);
+static DRONES: Mutex<Option<ModelFrames>> = Mutex::new(None);
+/// Sensör dronları (kaşif, radar, jammer, ışık): ayrı kanaldan gelir, sürü dronlarını ezmesin diye ayrı önbellek.
+static SENSOR_DRONES: Mutex<Option<ModelFrames>> = Mutex::new(None);
+/// Yere yerleştirilmiş patlayıcılar (item, ayak konumu, yaw derece); api her karede yazar.
+static PLACED: Mutex<Vec<(&'static str, [f64; 3], f32)>> = Mutex::new(Vec::new());
 
-pub fn update(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+pub fn update_placed(list: Vec<(&'static str, [f64; 3], f32)>) {
+    *PLACED.lock().unwrap() = list;
+}
+
+fn update_cache(slot: &Mutex<Option<ModelFrames>>, snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
     let now = Instant::now();
-    let mut cache = MODELS.lock().unwrap();
+    let mut cache = slot.lock().unwrap();
     let mut frames = cache.take().unwrap_or_default();
     let elapsed = frames.updated.map(|updated| now.saturating_duration_since(updated));
     let progress = elapsed.map_or(1.0, |time| {
@@ -56,10 +67,38 @@ pub fn update(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
     }
 }
 
+pub fn update(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+    update_cache(&MODELS, snapshots);
+}
+
+pub fn update_shells(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+    update_cache(&SHELLS, snapshots);
+}
+
+pub fn update_rockets(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+    update_cache(&ROCKETS, snapshots);
+}
+
+pub fn update_sensor_drones(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+    update_cache(&SENSOR_DRONES, snapshots);
+}
+
+pub fn update_drones(snapshots: impl IntoIterator<Item = GrenadeModelSnapshot>) {
+    update_cache(&DRONES, snapshots);
+}
+
 impl Game<'_> {
-    pub(super) fn sbw_draw_grenade_models(&self, camera: glam::DVec3, out: &mut Vec<Vertex>) {
+    fn draw_model_cache(
+        &self,
+        slot: &Mutex<Option<ModelFrames>>,
+        camera: glam::DVec3,
+        out: &mut Vec<Vertex>,
+        nose_axis: glam::Vec3,
+        scale: f32,
+        range_blocks: f64,
+    ) {
         let instances: Vec<_> = {
-            let cache = MODELS.lock().unwrap();
+            let cache = slot.lock().unwrap();
             let Some(frames) = cache.as_ref() else { return };
             let Some(elapsed) = frames.updated.map(|updated| updated.elapsed()) else { return };
             if elapsed > SNAPSHOT_TIMEOUT {
@@ -71,8 +110,8 @@ impl Game<'_> {
             }).collect()
         };
 
-        let range = 64.0 * self.view_scale();
-        let extent = glam::DVec3::splat(0.25);
+        let range = range_blocks * self.view_scale();
+        let extent = glam::DVec3::splat(0.35 * f64::from(scale));
         self.mark_entity(out.len(), "minecraft:item_display");
         for (position, snapshot) in instances {
             if !self.entity_in_view(camera, position, range, position - extent, position + extent) {
@@ -80,11 +119,15 @@ impl Game<'_> {
             }
             let velocity = glam::Vec3::from_array(snapshot.velocity);
             let rotation = if !snapshot.smoking && velocity.length_squared() > 0.0025 {
-                glam::Quat::from_rotation_arc(glam::Vec3::Y, velocity.normalize())
+                glam::Quat::from_rotation_arc(nose_axis, velocity.normalize())
             } else {
                 glam::Quat::IDENTITY
             };
-            let pose = glam::Mat4::from_rotation_translation(rotation, (position - camera).as_vec3());
+            let pose = glam::Mat4::from_scale_rotation_translation(
+                glam::Vec3::splat(scale),
+                rotation,
+                (position - camera).as_vec3(),
+            );
             let stack = ItemStack::new(snapshot.item, 1);
             let state = self.resolve_item(&stack, DisplayContext::None, None, snapshot.id as i32);
             let light = self.world.light(
@@ -92,6 +135,67 @@ impl Game<'_> {
                 position.y.floor() as i32,
                 position.z.floor() as i32,
             );
+            self.submit_item_world(&state, pose, horizon_client::block_entity_render::vertex_light(light), out);
+        }
+    }
+
+    /// Horizon item modellerini ilk çizimde bake eder (item_render.rs `bake`, model başına önbellek):
+    /// binlerce parçalı araç ilk konduğunda takılmasın diye her karede bir modeli önceden bake/mesh eder.
+    fn sbw_prewarm_models(&self) {
+        static PREWARM: Mutex<Option<(Vec<String>, usize)>> = Mutex::new(None);
+        let mut g = PREWARM.lock().unwrap();
+        let (list, idx) = g.get_or_insert_with(|| {
+            let mut list: Vec<String> = Vec::new();
+            for def in horizon_client::mobs::sbw_vehicle_defs::all_vehicles() {
+                list.push(def.model.to_owned());
+                list.extend(def.parts.iter().map(|p| format!("{}_{}", def.model, p.name)));
+                for t in def.turrets {
+                    list.extend(t.yaw_part.iter().chain(t.pitch_part.iter()).map(|p| format!("{}_{p}", def.model)));
+                }
+            }
+            for item in ["sbw:small_rocket_model", "sbw:rocket_incendiary", "sbw:rocket_poison", "sbw:rocket_smoke",
+                "sbw:rocket_flash", "sbw:swarm_drone_model", "sbw:c4_placed", "sbw:claymore_placed", "sbw:blu_43_placed",
+                "sbw:tm_62", "sbw:ptkm_1r", "sbw:cannon_shell_model"] {
+                list.push(item.to_owned());
+            }
+            list.dedup();
+            (list, 0)
+        });
+        let Some(item) = list.get(*idx) else { return };
+        *idx += 1;
+        let state = self.resolve_item(&ItemStack::new(item.as_str(), 1), DisplayContext::None, None, 0);
+        let mut scratch: Vec<Vertex> = Vec::new();
+        self.submit_item_world(&state, glam::Mat4::IDENTITY, horizon_client::block_entity_render::vertex_light(0), &mut scratch);
+    }
+
+    pub(super) fn sbw_draw_grenade_models(&self, camera: glam::DVec3, out: &mut Vec<Vertex>) {
+        self.sbw_prewarm_models();
+        self.draw_model_cache(&MODELS, camera, out, glam::Vec3::Y, 1.0, 64.0);
+        // 3B top mermisi: cannon_shell.geo.json burnu -Y yönünde, uzak mesafeden görünür.
+        self.draw_model_cache(&SHELLS, camera, out, glam::Vec3::NEG_Y, 1.35, 256.0);
+        // small_rocket.geo burnu -Z (alev +Z kuyrukta). Dronlar FPV dron modeli (`sbw:drone`, önü -Z, araç ölçeği 1).
+        self.draw_model_cache(&ROCKETS, camera, out, glam::Vec3::NEG_Z, 0.8, 256.0);
+        self.draw_model_cache(&DRONES, camera, out, glam::Vec3::NEG_Z, 1.0, 160.0);
+        self.draw_model_cache(&SENSOR_DRONES, camera, out, glam::Vec3::NEG_Z, 1.0, 256.0);
+        let placed = PLACED.lock().unwrap().clone();
+        if placed.is_empty() {
+            return;
+        }
+        let range = 64.0 * self.view_scale();
+        let extent = glam::DVec3::splat(0.6);
+        self.mark_entity(out.len(), "minecraft:item_display");
+        for (item, feet, yaw) in placed {
+            let position = glam::DVec3::from_array(feet);
+            if !self.entity_in_view(camera, position, range, position - extent, position + extent) {
+                continue;
+            }
+            let pose = glam::Mat4::from_scale_rotation_translation(
+                glam::Vec3::ONE,
+                glam::Quat::from_rotation_y((-yaw).to_radians()),
+                (position - camera).as_vec3(),
+            );
+            let state = self.resolve_item(&ItemStack::new(item, 1), DisplayContext::None, None, 0);
+            let light = self.world.light(position.x.floor() as i32, (position.y + 0.2).floor() as i32, position.z.floor() as i32);
             self.submit_item_world(&state, pose, horizon_client::block_entity_render::vertex_light(light), out);
         }
     }
