@@ -221,7 +221,6 @@
     "sbw:dragon_teeth",
     "sbw:barbed_wire",
     "sbw:jump_pad",
-    "sbw:fumo_25",
     "sbw:charging_station",
     "sbw:creative_charging_station",
     "sbw:container",
@@ -234,6 +233,7 @@
     "sbw:creative_superb_item_interface",
     "sbw:biogas_generator",
     "sbw:blueprint_research_table",
-    "sbw:vehicle_assembling_table"
+    "sbw:vehicle_assembling_table",
+    "sbw:radar"
   ]
 }

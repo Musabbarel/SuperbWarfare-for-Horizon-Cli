@@ -1,7 +1,7 @@
 # Content mod manifest (models, textures, sounds, recipes, lang). Must match native mod id.
 id = "sbw"
 name = "Superb Warfare (Horizon)"
-version = "0.2.2"
+version = "0.2.3"
 description = "Unofficial Rust port of Superb Warfare (firearms, explosives, vehicles, armor tiers, flares, drones, thermal goggles) for Horizon."
 authors = []
 api = "0.2"

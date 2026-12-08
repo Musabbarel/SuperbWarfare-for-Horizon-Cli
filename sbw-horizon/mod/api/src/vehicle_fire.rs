@@ -81,7 +81,7 @@ impl Mod {
                 // Kilit yalnız görüş çizgisindeki ya da harici keşfedilmiş hedefe (karıştırılmıyorsa) tutunur.
                 let existing = ml.and_then(|cur| {
                     snap.entities.iter().find(|e| e.entity_id == cur.entity_id).map(|e| (cur, e))
-                }).filter(|(_, e)| sens.lockable(&*host, feed.vehicle, eye, e, now));
+                }).filter(|(_, e)| sens.lockable(&*host, feed.vehicle, eye, e, now) || wb::is_radar_discovered(uuid, e.entity_id));
                 if let Some((cur, e)) = existing {
                     let pos = [(e.min[0] + e.max[0]) * 0.5, (e.min[1] + e.max[1]) * 0.5, (e.min[2] + e.max[2]) * 0.5];
                     // Yumuşatılmış hedef hızı (blok/tick).
@@ -110,7 +110,7 @@ impl Mod {
                             let dist = rel.length();
                             if dist < 3.0 || dist > 160.0 { return None; }
                             let cos_a = rel.dot(d_norm) / dist;
-                            if cos_a < 0.93 || !sens.lockable(&*host, feed.vehicle, eye, e, now) { return None; }
+                            if cos_a < 0.93 || !(sens.lockable(&*host, feed.vehicle, eye, e, now) || wb::is_radar_discovered(uuid, e.entity_id)) { return None; }
                             Some((e, (1.0 - cos_a) * 100.0 + dist * 0.03))
                         })
                         .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -585,8 +585,8 @@ impl Mod {
                         vel,
                         ttl: 80,
                     });
-                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, arr(pos), [0.35, 0.25, 0.35], 0.08, 12);
-                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, arr(pos), [0.4, 0.2, 0.4], 0.04, 6);
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, arr(pos), [0.45, 0.3, 0.45], 0.12, 24);
+                    let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, arr(pos), [0.5, 0.25, 0.5], 0.05, 10);
                 }
             }
             // Bu araca kilitlenmiş her füze için bu flare salvosunda toplam %35 şansla fişeklerden birine sapma.

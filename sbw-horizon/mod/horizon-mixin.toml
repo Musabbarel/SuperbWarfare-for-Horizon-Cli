@@ -3,7 +3,7 @@
 # (docs/native-mods.md "Trait mods (draft)", crates/cargo-horizon-mod/template/native/horizon-mixin.toml)
 [mod]
 id = "sbw"          # horizon-native.json `id`, mixins/<id>/ ve content horizon-mod.toml `id` ile AYNI olmali
-version = "0.2.2"
+version = "0.2.3"
 
 # PINLI (14-hasar-mixin.md): sbw_world.rs Game'in ic API'lerini (mobs, lan, as_guest, hurt_player_from...)
 # kullanir; bunlar hook sozlesmesi degil, her commit'te degisebilir (docs/native-mods.md:3584-3586).
@@ -428,4 +428,28 @@ bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
   { name = "pos", ty = "[i32; 3]", value = "pos" },
   { name = "entity", ty = "&mut horizon_client::containers::ModBlockEntity", value = "entity" },
+]
+
+[[injection]]
+id = "ore_chunk_load"
+hook = "chunk_load"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_chunk_load.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "dimension", ty = "&str", value = "dimension" },
+  { name = "chunk", ty = "[i32; 2]", value = "chunk" },
+  { name = "new", ty = "bool", value = "new" },
+]
+
+[[injection]]
+id = "chest_loot_inject"
+hook = "loot_table_load"
+hook_version = 1
+kind = "HEAD"
+helper = "sbw_loot_table_load.rs"
+bindings = [
+  { name = "id", ty = "&str", value = "id" },
+  { name = "table", ty = "&mut serde_json::Value", value = "&mut *table" },
 ]

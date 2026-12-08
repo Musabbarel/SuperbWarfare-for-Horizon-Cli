@@ -49,6 +49,23 @@ static BOAT_DYN: Mutex<Option<HashMap<u32, (f32, f32, f32)>>> = Mutex::new(None)
 static HELI_DYN: Mutex<Option<HashMap<u32, HeliState>>> = Mutex::new(None);
 static PLANE_DYN: Mutex<Option<HashMap<u32, PlaneState>>> = Mutex::new(None);
 static AIRSHIP_DYN: Mutex<Option<HashMap<u32, AirshipState>>> = Mutex::new(None);
+
+/// Uçak mancınığı fırlatması: uçağa kalkış hızı, tam gaz ve hafif burun yukarı eğim verir.
+pub(crate) fn catapult_launch(car_id: u32, yaw_deg: f32, launch_speed: f32) {
+    let rad = yaw_deg.to_radians();
+    let vx = -rad.sin() * launch_speed;
+    let vz = rad.cos() * launch_speed;
+    let mut map = PLANE_DYN.lock().unwrap();
+    let entry = map.get_or_insert_with(HashMap::new).entry(car_id).or_default();
+    entry.yaw_deg = yaw_deg;
+    entry.pitch_deg = -12.0;
+    entry.roll_deg = 0.0;
+    entry.throttle = 1.0;
+    entry.speed = entry.speed.max(launch_speed);
+    entry.vx = vx;
+    entry.vy = 0.28;
+    entry.vz = vz;
+}
 /// FPV Dron uzaktan kontrolünde pilotun orijinal konumu (çıkınca buraya geri döner, dron son yerinde kalır).
 static DRONE_PILOT_HOME: Mutex<Option<HashMap<u128, Vec3>>> = Mutex::new(None);
 
@@ -364,7 +381,7 @@ pub(super) fn on_key(game: &mut Game<'_>, key: &str, pressed: bool) {
             let Some(index) = game.mount_index() else { return };
             let Some(def) = vehicle(&game.mobs[index].kind.id) else { return };
             if key == "key.keyboard.v" {
-                if def.smoke.is_some() {
+                if def.smoke.is_some() || def.has_flare() {
                     sbw_world::with_client_input(|i| i.smoke_n = i.smoke_n.wrapping_add(1));
                 }
             } else if let Some((i, w)) = selected_weapon(def, local_seat(), &sbw_world::client_input()) {
@@ -1115,6 +1132,7 @@ fn update_turret(game: &mut Game<'_>, index: usize, def: &VehicleDef, seat: usiz
         camera_drone: camera,
         vehicle_creative_box,
         vehicle_ammo_count,
+        no_avionics: !def.has_avionics(),
     };
     sbw_world::set_feed(feed);
 }

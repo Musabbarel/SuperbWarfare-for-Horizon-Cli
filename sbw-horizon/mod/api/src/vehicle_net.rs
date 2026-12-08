@@ -25,6 +25,9 @@ impl Mod {
             let (tq, rq) = (player_query(THERMAL_QUERY, p.uuid), player_query(RADAR_QUERY, p.uuid));
             let near = |c: [f64; 3], q: [f64; 3], r2: f64| (0..3).map(|i| (c[i] - q[i]).powi(2)).sum::<f64>() < r2;
 
+            let radar_link = wb::radar_link_info(p.uuid).filter(|l| l.dimension == dimension);
+            let frozen_radar = radar_link.as_ref().is_some_and(|l| l.mode == wb::RADAR_MODE_RANGE);
+            let trigger_radar = radar_link.as_ref().is_some_and(|l| l.mode == wb::RADAR_MODE_TRIGGER);
             // Araç dışında ama Termal Gözlük takılı: yaya termal + FOV-sınırlı radar (harici keşfedilenler 360°).
             let Some(f) = wb::feed_for(p.uuid) else {
                 let gs = gmap.get(&p.uuid).filter(|g| g.equipped);
@@ -51,22 +54,45 @@ impl Mod {
                     wb::set_query_around(tq, dimension, eye_arr, 96.0);
                     thermal_on.insert(p.uuid);
                     if send_thermal {
-                        let boxes: Vec<([f64; 3], [f64; 3])> = wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
-                            snap.entities
-                                .iter()
-                                .filter(|e| {
-                                    if own_foot(e) {
-                                        return false;
-                                    }
-                                    let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
-                                    if sens.is_discovered(owner_key, e.entity_id, now) {
-                                        return near(c, eye_arr, RADAR_RANGE * RADAR_RANGE);
-                                    }
+                        let mut seen_ids = std::collections::HashSet::new();
+                        let mut boxes: Vec<([f64; 3], [f64; 3])> = Vec::new();
+                        // Mesafe modunda (3 sn snapshot): radar hedefleri canlı hareketini izlemez, son tarama yerinde sabit kalır.
+                        if frozen_radar && let Some(rl) = radar_link.as_ref() {
+                            for t in &rl.targets {
+                                if t.player != Some(p.uuid) && t.entity_id != p.entity_id as u32 && seen_ids.insert(t.entity_id) {
+                                    boxes.push((t.min, t.max));
+                                }
+                            }
+                        }
+                        if let Some(snap) = wb::snapshot(dimension) {
+                            for e in &snap.entities {
+                                if own_foot(e) || seen_ids.contains(&e.entity_id) {
+                                    continue;
+                                }
+                                if trigger_radar && !e.kind.starts_with("sbw:") {
+                                    continue;
+                                }
+                                let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
+                                let ok = if sens.is_discovered(owner_key, e.entity_id, now)
+                                    || (!frozen_radar && wb::is_radar_discovered(p.uuid, e.entity_id))
+                                {
+                                    near(c, eye_arr, RADAR_RANGE * RADAR_RANGE)
+                                } else {
                                     near(c, eye_arr, 96.0 * 96.0) && sensors::visible(&*host, eye, e)
-                                })
-                                .map(|e| (e.min, e.max))
-                                .collect()
-                        });
+                                };
+                                if ok {
+                                    seen_ids.insert(e.entity_id);
+                                    boxes.push((e.min, e.max));
+                                }
+                            }
+                        }
+                        if !frozen_radar && let Some(rl) = radar_link.as_ref() {
+                            for t in &rl.targets {
+                                if t.player != Some(p.uuid) && t.entity_id != p.entity_id as u32 && seen_ids.insert(t.entity_id) {
+                                    boxes.push((t.min, t.max));
+                                }
+                            }
+                        }
                         let _ = host.net_send_to_player(p.uuid, vnet::CH_THERMAL, &vnet::encode_thermal(&boxes));
                     }
                 } else if thermal_on.remove(&p.uuid) {
@@ -79,46 +105,87 @@ impl Mod {
                 if !send_radar {
                     continue;
                 }
-                let contacts: Vec<vnet::RadarContact> = wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
-                    snap.entities
-                        .iter()
-                        .filter_map(|e| {
-                            if own_foot(e) {
-                                return None;
+                let mut seen_r = std::collections::HashSet::new();
+                let mut contacts: Vec<vnet::RadarContact> = Vec::new();
+                if frozen_radar && let Some(rl) = radar_link.as_ref() {
+                    for t in &rl.targets {
+                        if t.player == Some(p.uuid) || t.entity_id == p.entity_id as u32 || !seen_r.insert(t.entity_id) {
+                            continue;
+                        }
+                        let cx = (t.min[0] + t.max[0]) * 0.5;
+                        let cy = (t.min[1] + t.max[1]) * 0.5;
+                        let cz = (t.min[2] + t.max[2]) * 0.5;
+                        let (mut dx, mut dz) = (cx - eye_arr[0], cz - eye_arr[2]);
+                        let dist = (dx * dx + dz * dz).sqrt();
+                        if dist > RADAR_RANGE {
+                            let s = RADAR_RANGE / dist;
+                            dx *= s;
+                            dz *= s;
+                        }
+                        let mut flags = vnet::RADAR_DISCOVERED;
+                        if t.airborne { flags |= vnet::RADAR_AIR; }
+                        if t.player.is_some() { flags |= vnet::RADAR_PLAYER; }
+                        else if t.is_vehicle { flags |= vnet::RADAR_VEHICLE; }
+                        contacts.push(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (cy - eye_arr[1]) as f32, flags });
+                    }
+                }
+                if let Some(snap) = wb::snapshot(dimension) {
+                    for e in &snap.entities {
+                        if own_foot(e) || seen_r.contains(&e.entity_id) {
+                            continue;
+                        }
+                        if trigger_radar && !e.kind.starts_with("sbw:") {
+                            continue;
+                        }
+                        let c = sensors::center(e);
+                        let (dx, dz) = (c.x - eye_arr[0], c.z - eye_arr[2]);
+                        let d2 = dx * dx + dz * dz;
+                        if d2 > RADAR_RANGE * RADAR_RANGE {
+                            continue;
+                        }
+                        if sensors::covered(&*host, c.x, e.max[1], c.z) {
+                            continue;
+                        }
+                        let disc = sens.is_discovered(owner_key, e.entity_id, now)
+                            || (!frozen_radar && wb::is_radar_discovered(p.uuid, e.entity_id));
+                        if !disc {
+                            let hdist = d2.sqrt().max(1e-4);
+                            let cos_fov = (dx * fx + dz * fz) / hdist;
+                            if cos_fov < 0.7071 || !sensors::visible(&*host, eye, e) {
+                                continue;
                             }
-                            let c = sensors::center(e);
-                            let (dx, dz) = (c.x - eye_arr[0], c.z - eye_arr[2]);
-                            let d2 = dx * dx + dz * dz;
-                            if d2 > RADAR_RANGE * RADAR_RANGE {
-                                return None;
-                            }
-                            let disc = sens.is_discovered(owner_key, e.entity_id, now);
-                            if !disc {
-                                if sensors::covered(&*host, c.x, e.max[1], c.z) {
-                                    return None;
-                                }
-                                let hdist = d2.sqrt().max(1e-4);
-                                let cos_fov = (dx * fx + dz * fz) / hdist;
-                                if cos_fov < 0.7071 || !sensors::visible(&*host, eye, e) {
-                                    return None;
-                                }
-                            }
-                            let mut flags = 0;
-                            if sensors::airborne(&*host, c.x, e.min[1], c.z) {
-                                flags |= vnet::RADAR_AIR;
-                            }
-                            if disc {
-                                flags |= vnet::RADAR_DISCOVERED;
-                            }
-                            if e.player.is_some() {
-                                flags |= vnet::RADAR_PLAYER;
-                            } else if e.kind.starts_with("sbw:") {
-                                flags |= vnet::RADAR_VEHICLE;
-                            }
-                            Some(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (c.y - eye_arr[1]) as f32, flags })
-                        })
-                        .collect()
-                });
+                        }
+                        let mut flags = 0;
+                        if sensors::airborne(&*host, c.x, e.min[1], c.z) { flags |= vnet::RADAR_AIR; }
+                        if disc { flags |= vnet::RADAR_DISCOVERED; }
+                        if e.player.is_some() { flags |= vnet::RADAR_PLAYER; }
+                        else if e.kind.starts_with("sbw:") { flags |= vnet::RADAR_VEHICLE; }
+                        seen_r.insert(e.entity_id);
+                        contacts.push(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (c.y - eye_arr[1]) as f32, flags });
+                    }
+                }
+                if !frozen_radar && let Some(rl) = radar_link.as_ref() {
+                    for t in &rl.targets {
+                        if t.player == Some(p.uuid) || t.entity_id == p.entity_id as u32 || !seen_r.insert(t.entity_id) {
+                            continue;
+                        }
+                        let cx = (t.min[0] + t.max[0]) * 0.5;
+                        let cy = (t.min[1] + t.max[1]) * 0.5;
+                        let cz = (t.min[2] + t.max[2]) * 0.5;
+                        let (mut dx, mut dz) = (cx - eye_arr[0], cz - eye_arr[2]);
+                        let dist = (dx * dx + dz * dz).sqrt();
+                        if dist > RADAR_RANGE {
+                            let s = RADAR_RANGE / dist;
+                            dx *= s;
+                            dz *= s;
+                        }
+                        let mut flags = vnet::RADAR_DISCOVERED;
+                        if t.airborne { flags |= vnet::RADAR_AIR; }
+                        if t.player.is_some() { flags |= vnet::RADAR_PLAYER; }
+                        else if t.is_vehicle { flags |= vnet::RADAR_VEHICLE; }
+                        contacts.push(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (cy - eye_arr[1]) as f32, flags });
+                    }
+                }
                 let _ = host.net_send_to_player(p.uuid, vnet::CH_RADAR, &vnet::encode_radar(&contacts));
                 continue;
             };
@@ -132,33 +199,61 @@ impl Mod {
                     || e.player == Some(p.uuid)
                     || (e.player.is_some() && near([c.x, c.y, c.z], f.eye, 9.0))
             };
+            // Aviyoniksiz araçlar (JU-87): termal/gece görüşü ve radar kapalı.
+            if f.no_avionics {
+                if thermal_on.remove(&p.uuid) {
+                    wb::remove_query(tq);
+                    let _ = host.net_send_to_player(p.uuid, vnet::CH_THERMAL, &vnet::encode_thermal(&[]));
+                }
+                if radar_on.remove(&p.uuid) {
+                    wb::remove_query(rq);
+                    let _ = host.net_send_to_player(p.uuid, vnet::CH_RADAR, &vnet::encode_radar(&[]));
+                }
+                continue;
+            }
             // Termal / gece görüşü.
             if wb::input(p.uuid).vision > 0 {
                 wb::set_query_around(tq, dimension, f.eye, 96.0);
                 thermal_on.insert(p.uuid);
                 if send_thermal {
-                    let boxes: Vec<([f64; 3], [f64; 3])> = if jammed {
-                        Vec::new()
-                    } else {
-                        wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
-                            snap.entities
-                                .iter()
-                                // Keşfedilenler radar menzili (300 blok) içinde, duvar arkasında da; diğerleri yalnız
-                                // 96 blok içinde ve görüş çizgisindeyse (sorgu kutusu radarınkiyle 300 bloğu kapsar).
-                                .filter(|e| {
-                                    let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
-                                    if own(e) {
-                                        return false;
-                                    }
-                                    if sens.is_discovered(f.vehicle, e.entity_id, now) {
-                                        return near(c, f.vehicle_pos, RADAR_RANGE * RADAR_RANGE);
-                                    }
-                                    near(c, f.eye, 96.0 * 96.0) && sensors::visible(&*host, eye, e)
-                                })
-                                .map(|e| (e.min, e.max))
-                                .collect()
-                        })
-                    };
+                    let mut seen_ids = std::collections::HashSet::new();
+                    let mut boxes: Vec<([f64; 3], [f64; 3])> = Vec::new();
+                    if !jammed && frozen_radar && let Some(rl) = radar_link.as_ref() {
+                        for t in &rl.targets {
+                            if t.entity_id != f.vehicle && t.player != Some(p.uuid) && seen_ids.insert(t.entity_id) {
+                                boxes.push((t.min, t.max));
+                            }
+                        }
+                    }
+                    if !jammed && let Some(snap) = wb::snapshot(dimension) {
+                        for e in &snap.entities {
+                            if own(e) || seen_ids.contains(&e.entity_id) {
+                                continue;
+                            }
+                            if trigger_radar && !e.kind.starts_with("sbw:") {
+                                continue;
+                            }
+                            let c = [sensors::center(e).x, sensors::center(e).y, sensors::center(e).z];
+                            let ok = if sens.is_discovered(f.vehicle, e.entity_id, now)
+                                || (!frozen_radar && wb::is_radar_discovered(p.uuid, e.entity_id))
+                            {
+                                near(c, f.vehicle_pos, RADAR_RANGE * RADAR_RANGE)
+                            } else {
+                                near(c, f.eye, 96.0 * 96.0) && sensors::visible(&*host, eye, e)
+                            };
+                            if ok {
+                                seen_ids.insert(e.entity_id);
+                                boxes.push((e.min, e.max));
+                            }
+                        }
+                    }
+                    if !jammed && !frozen_radar && let Some(rl) = radar_link.as_ref() {
+                        for t in &rl.targets {
+                            if t.entity_id != f.vehicle && t.player != Some(p.uuid) && seen_ids.insert(t.entity_id) {
+                                boxes.push((t.min, t.max));
+                            }
+                        }
+                    }
                     let _ = host.net_send_to_player(p.uuid, vnet::CH_THERMAL, &vnet::encode_thermal(&boxes));
                 }
             } else if thermal_on.remove(&p.uuid) {
@@ -170,7 +265,8 @@ impl Mod {
             if !send_radar {
                 continue;
             }
-            let contacts: Vec<vnet::RadarContact> = if jammed {
+            let mut seen_r = std::collections::HashSet::new();
+            let mut contacts: Vec<vnet::RadarContact> = if jammed {
                 Vec::new()
             } else {
                 wb::snapshot(dimension).map_or_else(Vec::new, |snap| {
@@ -182,14 +278,19 @@ impl Mod {
                             if dx * dx + dz * dz > RADAR_RANGE * RADAR_RANGE || own(e) {
                                 return None;
                             }
+                            if trigger_radar && !e.kind.starts_with("sbw:") {
+                                return None;
+                            }
                             if sensors::covered(&*host, c.x, e.max[1], c.z) {
                                 return None;
                             }
+                            let disc = sens.is_discovered(f.vehicle, e.entity_id, now)
+                                || (!frozen_radar && wb::is_radar_discovered(p.uuid, e.entity_id));
                             let mut flags = 0;
                             if sensors::airborne(&*host, c.x, e.min[1], c.z) {
                                 flags |= vnet::RADAR_AIR;
                             }
-                            if sens.is_discovered(f.vehicle, e.entity_id, now) {
+                            if disc {
                                 flags |= vnet::RADAR_DISCOVERED;
                             }
                             if e.player.is_some() {
@@ -197,11 +298,34 @@ impl Mod {
                             } else if e.kind.starts_with("sbw:") {
                                 flags |= vnet::RADAR_VEHICLE;
                             }
+                            seen_r.insert(e.entity_id);
                             Some(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (c.y - f.vehicle_pos[1]) as f32, flags })
                         })
                         .collect()
                 })
             };
+            if !jammed && let Some(rl) = radar_link.as_ref() {
+                for t in &rl.targets {
+                    if t.entity_id == f.vehicle || t.player == Some(p.uuid) || !seen_r.insert(t.entity_id) {
+                        continue;
+                    }
+                    let cx = (t.min[0] + t.max[0]) * 0.5;
+                    let cy = (t.min[1] + t.max[1]) * 0.5;
+                    let cz = (t.min[2] + t.max[2]) * 0.5;
+                    let (mut dx, mut dz) = (cx - f.vehicle_pos[0], cz - f.vehicle_pos[2]);
+                    let dist = (dx * dx + dz * dz).sqrt();
+                    if dist > RADAR_RANGE {
+                        let s = RADAR_RANGE / dist;
+                        dx *= s;
+                        dz *= s;
+                    }
+                    let mut flags = vnet::RADAR_DISCOVERED;
+                    if t.airborne { flags |= vnet::RADAR_AIR; }
+                    if t.player.is_some() { flags |= vnet::RADAR_PLAYER; }
+                    else if t.is_vehicle { flags |= vnet::RADAR_VEHICLE; }
+                    contacts.push(vnet::RadarContact { dx: dx as f32, dz: dz as f32, dy: (cy - f.vehicle_pos[1]) as f32, flags });
+                }
+            }
             let _ = host.net_send_to_player(p.uuid, vnet::CH_RADAR, &vnet::encode_radar(&contacts));
         }
     }
@@ -276,6 +400,7 @@ impl Mod {
             drone_bomb_used,
             camera_drone: f.camera_drone,
             jammed,
+            no_avionics: f.no_avionics,
         };
         let _ = host.net_send_to_player(player.uuid, vnet::CH_VFEED, &msg.encode());
     }

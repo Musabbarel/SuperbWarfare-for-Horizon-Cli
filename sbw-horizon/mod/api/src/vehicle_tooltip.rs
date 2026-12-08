@@ -34,7 +34,7 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
             push(lines, "Koltuk 1: 125mm Top + 7.62mm Eş Eksenli MG (Hasar 9.5, 600 RPM)", COL_SEAT);
             push(lines, "  AP 700 (+80/4m) | HE 250 (+120/10m) | APFSDS 1300 (+15/2m) | Şarapnel 18x36", COL_DAMAGE);
             push(lines, "Koltuk 2: 12.7mm Komutan MG (Hasar 40, 450 RPM)", COL_SEAT);
-            push(lines, "Koltuk 3: Yolcu (silahsız)", COL_PASSENGER);
+            push(lines, "Koltuk 3: Dron Sistemleri (Sürü/Kaşif/Radar/Jammer/Kamera)", COL_SEAT);
             push(lines, "[N] Mermi | [Tekerlek] Silah | [V] Duman", COL_HINT);
         }
         "sbw:m_1a_2" => {
@@ -42,7 +42,7 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
             push(lines, "Koltuk 1: Ana Top + 7.62mm Eş Eksenli MG (Hasar 9.5, 600 RPM)", COL_SEAT);
             push(lines, "  AP 700 (+80/4m) | HE 250 (+120/10m) | APFSDS 1300 (+15/2m) | Şarapnel 18x36", COL_DAMAGE);
             push(lines, "Koltuk 2: 12.7mm Komutan MG (Hasar 40, 450 RPM)", COL_SEAT);
-            push(lines, "Koltuk 3-5: Yolcu (silahsız)", COL_PASSENGER);
+            push(lines, "Koltuk 3: Dron Sistemleri | Koltuk 4-5: Yolcu", COL_SEAT);
             push(lines, "[N] Mermi | [Tekerlek] Silah | [V] Duman", COL_HINT);
         }
         "sbw:ztz_99a" => {
@@ -50,7 +50,7 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
             push(lines, "Koltuk 1: Ana Top + 7.62mm Eş Eksenli MG (Hasar 9.5, 600 RPM)", COL_SEAT);
             push(lines, "  AP 700 (+80/4m) | HE 250 (+120/10m) | APFSDS 1300 (+15/2m) | Şarapnel 18x36", COL_DAMAGE);
             push(lines, "Koltuk 2: 12.7mm Komutan MG (Hasar 40, 450 RPM)", COL_SEAT);
-            push(lines, "Koltuk 3-5: Yolcu (silahsız)", COL_PASSENGER);
+            push(lines, "Koltuk 3: Dron Sistemleri | Koltuk 4-5: Yolcu", COL_SEAT);
             push(lines, "[N] Mermi | [Tekerlek] Silah | [V] Duman", COL_HINT);
         }
         "sbw:yx_100" => {
@@ -159,7 +159,7 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
             push(lines, "Sürat Teknesi | Can: 200 HP | Mürettebat: 5", COL_HEADER);
             push(lines, "Koltuk 1: Sürücü (silahsız)", COL_PASSENGER);
             push(lines, "Koltuk 2: 12.7mm M2HB Makineli (Hasar 40, 450 RPM)", COL_SEAT);
-            push(lines, "Koltuk 3-5: Yolcu (silahsız)", COL_PASSENGER);
+            push(lines, "Koltuk 3: Dron Sistemleri | Koltuk 4-5: Yolcu", COL_SEAT);
             push(lines, "Suda yüzer | [V] Duman", COL_HINT);
         }
         "sbw:tiny_speedboat" => {
@@ -247,9 +247,9 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
             push(lines, "Yüksek hız ve blok delme | Tankta [N] ile seçilir", COL_HINT);
         }
         "sbw:ac_130h" => {
-            push(lines, "AC-130H Spectre | Can: 1000 | Mürettebat: 6", COL_HEADER);
-            push(lines, "2. Koltuk: 30mm GAU-8 | 3. Koltuk: 40mm Bofors", COL_SEAT);
-            push(lines, "4. Koltuk: 105mm M102 Obüs | [V] Flare/Chaff", COL_DAMAGE);
+            push(lines, "AC-130H Spectre | Can: 1000 | Mürettebat: 7", COL_HEADER);
+            push(lines, "2: 30mm GAU-8 | 3: 40mm Bofors | 4: 105mm Obüs", COL_SEAT);
+            push(lines, "5: Roket/MLRS | 6: Güdümlü Füze | 7: Dron | [V] Flare", COL_DAMAGE);
         }
         "sbw:ju_87" => {
             push(lines, "Ju-87 Stuka | Can: 250 | Mürettebat: 2", COL_HEADER);
@@ -258,7 +258,7 @@ fn describe(item: &str, lines: &mut Vec<(Text, u32)>) {
         }
         "sbw:kirov" => {
             push(lines, "Kirov Zeplini | Can: 4000 | Mürettebat: 4", COL_HEADER);
-            push(lines, "Kaptan: MK-84 Ağır Bomba (Hasar: 1200 + 750)", COL_DAMAGE);
+            push(lines, "Kaptan: MK-84 Ağır Bomba (Hasar: 9600 + 6000)", COL_DAMAGE);
             push(lines, "Hava gemisi: Space yüksel, Shift alçal", COL_HINT);
         }
         "sbw:drone" => {

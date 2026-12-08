@@ -68,6 +68,37 @@ pub struct EntityInfo {
     /// Mutlak goz Y'si (= min[1] + eye_height).
     pub eye_y: f64,
     pub health: f32,
+    pub max_health: f32,
+    /// Doğal + giyilen zırh puanı (0 = yok).
+    pub armor: f32,
+    /// Araç zırh kademesi: 0 = araç değil, 1 = Düşük, 2 = Orta, 3 = Yüksek.
+    pub armor_tier: u8,
+    /// Özel isim veya oyuncu adı (boşsa `kind` kullanılır).
+    pub display_name: String,
+}
+
+fn armor_item_points(item: &str) -> f32 {
+    match item {
+        "minecraft:leather_helmet" | "minecraft:leather_boots" | "minecraft:chainmail_boots"
+        | "minecraft:golden_boots" => 1.0,
+        "minecraft:leather_leggings" | "minecraft:chainmail_helmet" | "minecraft:iron_helmet"
+        | "minecraft:iron_boots" | "minecraft:golden_helmet" | "minecraft:turtle_helmet" => 2.0,
+        "minecraft:leather_chestplate" | "minecraft:golden_leggings" | "minecraft:diamond_helmet"
+        | "minecraft:diamond_boots" | "minecraft:netherite_helmet" | "minecraft:netherite_boots" => 3.0,
+        "minecraft:chainmail_leggings" => 4.0,
+        "minecraft:chainmail_chestplate" | "minecraft:iron_leggings" | "minecraft:golden_chestplate" => 5.0,
+        "minecraft:iron_chestplate" | "minecraft:diamond_leggings" | "minecraft:netherite_leggings" => 6.0,
+        "minecraft:diamond_chestplate" | "minecraft:netherite_chestplate" => 8.0,
+        s if s.starts_with("sbw:") && s.contains("helmet") => 3.0,
+        s if s.starts_with("sbw:") && s.contains("chestplate") => 8.0,
+        s if s.starts_with("sbw:") && s.contains("leggings") => 6.0,
+        s if s.starts_with("sbw:") && s.contains("boots") => 3.0,
+        _ => 0.0,
+    }
+}
+
+fn armor_slots_points(slots: &[Option<horizon_client::items::ItemStack>; 4]) -> f32 {
+    slots.iter().flatten().map(|s| armor_item_points(&s.item)).sum()
 }
 
 /// Bir boyutun son toplanan listesi.
@@ -436,7 +467,7 @@ impl Game<'_> {
         }
         // DOGRULANDI game.rs:220 `mod native_explosions;` ve native_explosions.rs:48 `pub(super) fn native_explode`.
         for e in mine_exp {
-            let blast = if e.break_blocks {
+            let blast = if e.break_blocks && break_blocks() {
                 super::native_explosions::NativeBlast::Tnt
             } else {
                 super::native_explosions::NativeBlast::Keep
@@ -525,6 +556,20 @@ impl Game<'_> {
         for (vid, item, count) in take_vehicle_consumes() {
             super::sbw_car_inventory::take_item(self, vid, &item, count);
         }
+
+        // 2e) İşlevsel blok aksiyonları (mancınık, konteyner) ve zıplama pedi / dikenli tel.
+        for act in take_block_actions(dimension) {
+            match act {
+                BlockAction::Catapult(pos) => {
+                    let _ = super::sbw_machines::trigger_catapult(self, pos);
+                }
+                BlockAction::OpenContainer(pos, spawn_vehicle) => {
+                    super::sbw_machines::open_container(self, dimension, pos, spawn_vehicle);
+                }
+            }
+        }
+        super::sbw_machines::tick_world_blocks(self, dimension);
+        self.sbw_step_radars(dimension);
 
         // 3) Topla (hasardan SONRA: olen hedef listeye girmez).
         let entities = if queries.is_empty() { Vec::new() } else { self.sbw_collect(&queries, dimension) };
@@ -649,6 +694,18 @@ impl Game<'_> {
                 eye_height: eye,
                 eye_y: m.position.y + eye,
                 health: m.health, // DOGRULANDI mobs.rs:1348
+                max_health: m.attrs.max_health,
+                armor: m.kind.armor + armor_slots_points(&m.extra.armor),
+                armor_tier: if crate::mobs::sbw_vehicle_defs::vehicle(&m.kind.id).is_some() {
+                    match crate::mobs::sbw_vehicle_defs::vehicle_armor_tier(&m.kind.id) {
+                        crate::mobs::sbw_vehicle_weapon::ArmorTier::Low => 1,
+                        crate::mobs::sbw_vehicle_weapon::ArmorTier::Medium => 2,
+                        crate::mobs::sbw_vehicle_weapon::ArmorTier::High => 3,
+                    }
+                } else {
+                    0
+                },
+                display_name: m.custom_name.clone().unwrap_or_default(),
             });
         }
         // Oyuncular: sunucu iş parcaciginda hepsi hub konugu (tek oyunculuda pencere de).
@@ -677,6 +734,10 @@ impl Game<'_> {
                     eye_height: eye,
                     eye_y: g.position[1] + eye,
                     health: g.health,
+                    max_health: 20.0,
+                    armor: armor_slots_points(&g.armor),
+                    armor_tier: 0,
+                    display_name: g.name.clone(),
                 });
             }
         }
@@ -790,6 +851,11 @@ impl Game<'_> {
     }
 
     /// `command_damage_mob`'un (world_cmds.rs:382, ozel fn: buradan cagrilamaz) birebir kopyasi.
+    pub(super) fn sbw_damage_mob_cactus(&mut self, id: u32, amount: f32) -> bool {
+        let damage = Damage::of(DamageKind::Generic);
+        self.sbw_damage_mob(id, amount, damage)
+    }
+
     fn sbw_damage_mob(&mut self, id: u32, amount: f32, damage: Damage) -> bool {
         // DOGRULANDI game/mace.rs:184 `pub(super) fn owner_damage_uuid(&self) -> Option<[i32; 4]>`.
         let player_uuid = (damage.attacker == Some(Who::Player))
@@ -977,6 +1043,8 @@ pub struct VehicleFeed {
     pub vehicle_creative_box: bool,
     /// Seçili silahın mermisinden araç envanterindeki adet (yalnız sunucu).
     pub vehicle_ammo_count: u16,
+    /// Gece görüşü / termal ve radar aviyonikleri kapalı (JU-87).
+    pub no_avionics: bool,
 }
 
 const EMPTY_FEED: VehicleFeed = VehicleFeed {
@@ -985,7 +1053,7 @@ const EMPTY_FEED: VehicleFeed = VehicleFeed {
     muzzle: [0.0; 3], dir: [0.0; 3], eye: [0.0; 3], look: [0.0; 3],
     health: 0.0, max_health: 0.0, broken: false, vehicle_pos: [0.0; 3],
     is_aircraft: false, altitude: 0.0, fuel_ratio: 1.0, is_drone: false, hover_locked: false, camera_drone: false,
-    vehicle_creative_box: false, vehicle_ammo_count: 0,
+    vehicle_creative_box: false, vehicle_ammo_count: 0, no_avionics: false,
 };
 
 type Map<K, V> = Mutex<Option<std::collections::HashMap<K, V>>>;
@@ -1613,4 +1681,419 @@ pub fn request_drone_toggle(uuid: u128) {
 
 pub fn take_drone_toggle(uuid: u128) -> bool {
     LINKED_DRONE.lock().unwrap().as_mut().and_then(|m| m.get_mut(&uuid)).is_some_and(|e| std::mem::take(&mut e.1))
+}
+
+/// API'den sunucuya iletilen tek seferlik blok aksiyonları (mancınık fırlatma, konteyner açma).
+#[derive(Clone, Copy, Debug)]
+pub enum BlockAction {
+    Catapult([i32; 3]),
+    OpenContainer([i32; 3], bool),
+}
+
+static BLOCK_ACTIONS: Mutex<Vec<(String, BlockAction)>> = Mutex::new(Vec::new());
+
+pub fn queue_block_action(dimension: &str, action: BlockAction) {
+    let mut g = BLOCK_ACTIONS.lock().unwrap();
+    if g.len() < 64 {
+        g.push((dimension.to_owned(), action));
+    }
+}
+
+fn take_block_actions(dimension: &str) -> Vec<BlockAction> {
+    let mut g = BLOCK_ACTIONS.lock().unwrap();
+    let mut mine = Vec::new();
+    let mut keep = Vec::new();
+    for (d, a) in g.drain(..) {
+        if d == dimension {
+            mine.push(a);
+        } else {
+            keep.push((d, a));
+        }
+    }
+    *g = keep;
+    mine
+}
+
+// ============================================================================
+// 3 Modlu Radar İstasyonu (`sbw:radar`): sunucu tarama ve Kaska Bağlan durumu.
+// ============================================================================
+pub const RADAR_MODE_RANGE: u8 = 0;   // 1000 blok, 3 sn (60 tick), tüm yüzey/uçan canlılar
+pub const RADAR_MODE_SPEED: u8 = 1;   // 500 blok, anlık (1 tick), tüm yüzey/uçan canlılar
+pub const RADAR_MODE_TRIGGER: u8 = 2; // 3000 blok, 10 tick, yalnız sbw:* araç ve dronlar
+
+#[derive(Clone, Debug)]
+pub struct RadarTarget {
+    pub entity_id: u32,
+    pub min: [f64; 3],
+    pub max: [f64; 3],
+    pub player: Option<u128>,
+    pub is_vehicle: bool,
+    pub airborne: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct RadarLink {
+    pub dimension: String,
+    pub pos: [i32; 3],
+    pub mode: u8,
+    pub last_scan: u64,
+    pub targets: Vec<RadarTarget>,
+}
+
+static RADAR_MODES: Map<(String, [i32; 3]), u8> = Mutex::new(None);
+static RADAR_LINKS: Map<u128, RadarLink> = Mutex::new(None);
+static RADAR_BLOCKS: Map<(String, [i32; 3]), std::time::Instant> = Mutex::new(None);
+
+pub fn touch_radar_block(dimension: &str, pos: [i32; 3]) {
+    let now = std::time::Instant::now();
+    let mut g = RADAR_BLOCKS.lock().unwrap();
+    let map = g.get_or_insert_with(Default::default);
+    map.insert((dimension.to_owned(), pos), now);
+    if map.len() > 256 {
+        map.retain(|_, t| now.duration_since(*t).as_secs() < 3);
+    }
+}
+
+/// İstemci 3B çizici: bu boyuttaki canlı `sbw:radar` bloklarını ve aktif (kaska bağlı) olup olmadıklarını döner.
+pub fn radar_render_list(dimension: &str) -> Vec<([i32; 3], bool)> {
+    let now = std::time::Instant::now();
+    let mut set: std::collections::HashSet<[i32; 3]> = {
+        let mut g = RADAR_BLOCKS.lock().unwrap();
+        if let Some(map) = g.as_mut() {
+            map.retain(|_, t| now.duration_since(*t).as_secs() < 15);
+            map.keys().filter(|(d, _)| d == dimension).map(|(_, p)| *p).collect()
+        } else {
+            std::collections::HashSet::new()
+        }
+    };
+    let links = RADAR_LINKS.lock().unwrap();
+    if let Some(m) = links.as_ref() {
+        for l in m.values() {
+            if l.dimension == dimension {
+                set.insert(l.pos);
+            }
+        }
+    }
+    set.into_iter()
+        .map(|pos| {
+            let active = links
+                .as_ref()
+                .is_some_and(|m| m.values().any(|l| l.dimension == dimension && l.pos == pos));
+            (pos, active)
+        })
+        .collect()
+}
+
+pub fn radar_block_mode(dimension: &str, pos: [i32; 3]) -> u8 {
+    RADAR_MODES
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|m| m.get(&(dimension.to_owned(), pos)).copied())
+        .unwrap_or(RADAR_MODE_RANGE)
+}
+
+pub fn set_radar_block_mode(dimension: &str, pos: [i32; 3], mode: u8) {
+    let m = mode.min(RADAR_MODE_TRIGGER);
+    RADAR_MODES
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Default::default)
+        .insert((dimension.to_owned(), pos), m);
+    if let Some(links) = RADAR_LINKS.lock().unwrap().as_mut() {
+        for link in links.values_mut() {
+            if link.dimension == dimension && link.pos == pos {
+                link.mode = m;
+                link.last_scan = 0;
+            }
+        }
+    }
+}
+
+pub fn link_radar(uuid: u128, dimension: &str, pos: [i32; 3]) {
+    let mode = radar_block_mode(dimension, pos);
+    RADAR_LINKS
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Default::default)
+        .insert(
+            uuid,
+            RadarLink {
+                dimension: dimension.to_owned(),
+                pos,
+                mode,
+                last_scan: 0,
+                targets: Vec::new(),
+            },
+        );
+}
+
+pub fn unlink_radar(uuid: u128) {
+    if let Some(links) = RADAR_LINKS.lock().unwrap().as_mut() {
+        links.remove(&uuid);
+    }
+}
+
+pub fn radar_link_info(uuid: u128) -> Option<RadarLink> {
+    RADAR_LINKS.lock().unwrap().as_ref()?.get(&uuid).cloned()
+}
+
+static BREAK_BLOCKS_CFG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub fn break_blocks() -> bool {
+    BREAK_BLOCKS_CFG.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_break_blocks(enabled: bool) {
+    BREAK_BLOCKS_CFG.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn is_radar_discovered(uuid: u128, entity_id: u32) -> bool {
+    RADAR_LINKS
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|m| m.get(&uuid))
+        .is_some_and(|l| l.targets.iter().any(|t| t.entity_id == entity_id))
+}
+
+fn is_natural_terrain(name: &str) -> bool {
+    const NATURAL: [&str; 20] = [
+        "stone", "dirt", "deepslate", "gravel", "sand", "_ore", "grass_block", "tuff", "granite", "diorite",
+        "andesite", "clay", "netherrack", "basalt", "blackstone", "calcite", "mud", "terracotta", "podzol", "mycelium",
+    ];
+    let short = name.strip_prefix("minecraft:").unwrap_or(name);
+    NATURAL.iter().any(|&k| short == k || short.ends_with(k))
+}
+
+impl Game<'_> {
+    fn sbw_underground(&self, x: f64, top_y: f64, z: f64) -> bool {
+        let (bx, bz) = (x.floor() as i32, z.floor() as i32);
+        let y0 = top_y.floor() as i32 + 1;
+        let mut solid = 0u8;
+        for y in y0..(y0 + 48).min(320) {
+            let blk = self.native_block([bx, y, bz]);
+            if is_natural_terrain(&blk) {
+                solid += 1;
+                if solid >= 2 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn sbw_step_radars(&mut self, dimension: &str) {
+        let now = self.world.game_time as u64;
+        // Bu boyuttaki bağlı radarları topla; kırılan blokları veya boyut değiştiren oyuncuları temizle.
+        let active: Vec<(u128, [i32; 3], u8, u64)> = {
+            let mut guard = RADAR_LINKS.lock().unwrap();
+            let Some(links) = guard.as_mut() else { return };
+            // Boyut değiştiren oyuncuları kontrol et.
+            let player_dims: std::collections::HashMap<u128, String> = self
+                .lan
+                .as_ref()
+                .map(|h| {
+                    h.hub
+                        .guests
+                        .iter()
+                        .filter(|g| g.placed && g.loaded)
+                        .map(|g| (g.uuid, g.dimension.clone()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            links.retain(|uuid, link| {
+                if let Some(pdim) = player_dims.get(uuid) {
+                    if pdim != &link.dimension {
+                        return false;
+                    }
+                }
+                true
+            });
+            links
+                .iter()
+                .filter(|(_, l)| l.dimension == dimension)
+                .map(|(&u, l)| (u, l.pos, l.mode, l.last_scan))
+                .collect()
+        };
+        if active.is_empty() {
+            return;
+        }
+        let mut dead_links: Vec<u128> = Vec::new();
+        let mut updates: Vec<(u128, u8, u64, Vec<RadarTarget>)> = Vec::new();
+        for (uuid, pos, mode, last_scan) in active {
+            if self.native_block(pos) != "sbw:radar" {
+                dead_links.push(uuid);
+                continue;
+            }
+            let interval = match mode {
+                RADAR_MODE_RANGE => 60,   // 3 sn
+                RADAR_MODE_SPEED => 1,    // Anlık
+                _ => 10,                  // Tetik: 0.5 sn
+            };
+            if last_scan != 0 && now.saturating_sub(last_scan) < interval {
+                continue;
+            }
+            let range = match mode {
+                RADAR_MODE_RANGE => 1000.0_f64,
+                RADAR_MODE_SPEED => 500.0_f64,
+                _ => 3000.0_f64,
+            };
+            let r2 = range * range;
+            let cx = pos[0] as f64 + 0.5;
+            let cy = pos[1] as f64 + 0.5;
+            let cz = pos[2] as f64 + 0.5;
+            let mut found = Vec::new();
+            for m in &self.mobs {
+                if m.removed || !m.alive() {
+                    continue;
+                }
+                let is_vehicle = m.kind.id.starts_with("sbw:");
+                if mode == RADAR_MODE_TRIGGER && !is_vehicle {
+                    continue;
+                }
+                let dx = m.position.x - cx;
+                let dy = m.position.y - cy;
+                let dz = m.position.z - cz;
+                if dx * dx + dy * dy + dz * dz > r2 {
+                    continue;
+                }
+                let b = m.bounds();
+                let min = b.min_position();
+                let max = b.max_position();
+                if self.sbw_underground(m.position.x, max.y, m.position.z) {
+                    continue;
+                }
+                let airborne = self.native_block([m.position.x.floor() as i32, (min.y - 1.5).floor() as i32, m.position.z.floor() as i32]) == "minecraft:air";
+                found.push(RadarTarget {
+                    entity_id: m.id,
+                    min: [min.x, min.y, min.z],
+                    max: [max.x, max.y, max.z],
+                    player: None,
+                    is_vehicle,
+                    airborne,
+                });
+                if found.len() >= 192 {
+                    break;
+                }
+            }
+            if mode != RADAR_MODE_TRIGGER {
+                if let Some(host) = self.lan.as_ref() {
+                    for g in &host.hub.guests {
+                        if !g.placed || !g.loaded || g.dead || g.spectator() || g.dimension != dimension || g.uuid == uuid {
+                            continue;
+                        }
+                        let dx = g.position[0] - cx;
+                        let dy = g.position[1] - cy;
+                        let dz = g.position[2] - cz;
+                        if dx * dx + dy * dy + dz * dz > r2 {
+                            continue;
+                        }
+                        if self.sbw_underground(g.position[0], g.position[1] + 1.8, g.position[2]) {
+                            continue;
+                        }
+                        let airborne = self.native_block([g.position[0].floor() as i32, (g.position[1] - 1.5).floor() as i32, g.position[2].floor() as i32]) == "minecraft:air";
+                        found.push(RadarTarget {
+                            entity_id: g.entity_id as u32,
+                            min: [g.position[0] - 0.3, g.position[1], g.position[2] - 0.3],
+                            max: [g.position[0] + 0.3, g.position[1] + 1.8, g.position[2] + 0.3],
+                            player: Some(g.uuid),
+                            is_vehicle: false,
+                            airborne,
+                        });
+                    }
+                }
+            }
+            updates.push((uuid, mode, now.max(1), found));
+        }
+        let mut guard = RADAR_LINKS.lock().unwrap();
+        if let Some(links) = guard.as_mut() {
+            for u in dead_links {
+                links.remove(&u);
+            }
+            for (u, mode, ts, targets) in updates {
+                if let Some(l) = links.get_mut(&u) {
+                    l.mode = mode;
+                    l.last_scan = ts;
+                    l.targets = targets;
+                }
+            }
+        }
+    }
+
+    /// T3 Cevher Üretimi: Overworld'de yeni üretilen chunk'lara orijinal SBW Y aralığı, damar boyutu
+    /// ve chunk başına damar sayısı ile 6 cevheri (galena, silver, scheelite + deepslate) yerleştirir.
+    pub(super) fn sbw_generate_ores(&mut self, dimension: &str, chunk: [i32; 2], new: bool) {
+        if !new || self.remote.is_some() || dimension != "minecraft:overworld" {
+            return;
+        }
+        static DONE_CHUNKS: Mutex<Option<std::collections::HashSet<(i32, i32)>>> = Mutex::new(None);
+        {
+            let mut g = DONE_CHUNKS.lock().unwrap();
+            let set = g.get_or_insert_with(Default::default);
+            if set.len() > 32_768 {
+                set.clear();
+            }
+            if !set.insert((chunk[0], chunk[1])) {
+                return;
+            }
+        }
+        struct OreSpec {
+            id: &'static str,
+            size: u32,
+            count: u32,
+            min_y: i32,
+            max_y: i32,
+            deepslate: bool,
+        }
+        const ORES: &[OreSpec] = &[
+            OreSpec { id: "sbw:galena_ore", size: 6, count: 6, min_y: 1, max_y: 36, deepslate: false },
+            OreSpec { id: "sbw:scheelite_ore", size: 4, count: 6, min_y: 1, max_y: 48, deepslate: false },
+            OreSpec { id: "sbw:silver_ore", size: 3, count: 3, min_y: 1, max_y: 48, deepslate: false },
+            OreSpec { id: "sbw:deepslate_galena_ore", size: 8, count: 8, min_y: -64, max_y: 0, deepslate: true },
+            OreSpec { id: "sbw:deepslate_scheelite_ore", size: 8, count: 7, min_y: -64, max_y: 0, deepslate: true },
+            OreSpec { id: "sbw:deepslate_silver_ore", size: 6, count: 6, min_y: -64, max_y: 0, deepslate: true },
+        ];
+        let mut rng: u64 = ((chunk[0] as i64 as u64).wrapping_mul(341873128712))
+            ^ ((chunk[1] as i64 as u64).wrapping_mul(132897987541))
+            ^ 0x5B4F_5245_2026_0001;
+        let mut next = || -> u64 {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let base_x = chunk[0] * 16;
+        let base_z = chunk[1] * 16;
+        for ore in ORES {
+            let Some(ore_state) = self.pack.assets.registry.default_state(ore.id) else { continue };
+            let span_y = (ore.max_y - ore.min_y + 1).max(1) as u64;
+            for _ in 0..ore.count {
+                let mut x = base_x + (next() % 16) as i32;
+                let mut y = ore.min_y + (next() % span_y) as i32;
+                let mut z = base_z + (next() % 16) as i32;
+                for _ in 0..ore.size {
+                    if x >= base_x && x < base_x + 16 && z >= base_z && z < base_z + 16 && y >= ore.min_y && y <= ore.max_y {
+                        let cur = self.native_block([x, y, z]);
+                        let replaceable = if ore.deepslate {
+                            matches!(cur.as_str(), "minecraft:deepslate" | "minecraft:tuff")
+                        } else {
+                            matches!(cur.as_str(), "minecraft:stone" | "minecraft:granite" | "minecraft:diorite" | "minecraft:andesite")
+                        };
+                        if replaceable {
+                            let _ = self.native_set_block(dimension, [x, y, z], ore_state, 2);
+                        }
+                    }
+                    match next() % 6 {
+                        0 => x += 1,
+                        1 => x -= 1,
+                        2 => y += 1,
+                        3 => y -= 1,
+                        4 => z += 1,
+                        _ => z -= 1,
+                    }
+                }
+            }
+        }
+    }
 }

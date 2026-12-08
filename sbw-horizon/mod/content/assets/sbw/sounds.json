@@ -2927,5 +2927,20 @@
         "stream": false
       }
     ]
+  },
+  "radar_search_start": {
+    "sounds": [
+      "sbw:radar/radar_search_start"
+    ]
+  },
+  "radar_search_idle": {
+    "sounds": [
+      "sbw:radar/radar_search_idle"
+    ]
+  },
+  "radar_search_end": {
+    "sounds": [
+      "sbw:radar/radar_search_end"
+    ]
   }
 }

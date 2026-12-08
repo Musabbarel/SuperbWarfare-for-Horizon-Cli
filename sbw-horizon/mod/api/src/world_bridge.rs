@@ -24,6 +24,9 @@
 pub use horizon_client::game::sbw_world::{
     DamageRequest, DamageResult, EntityInfo, ExplosionRequest, HitKind, QueryBox, Snapshot,
     MAX_EXPLOSIONS, MAX_QUERIES, MAX_REQUESTS, MAX_RESULTS, REQUEST_TTL_PASSES,
+    RADAR_MODE_RANGE, RADAR_MODE_SPEED, RADAR_MODE_TRIGGER, RadarLink, RadarTarget,
+    radar_block_mode, set_radar_block_mode, link_radar, unlink_radar, radar_link_info, is_radar_discovered,
+    touch_radar_block, break_blocks, set_break_blocks,
 };
 use horizon_client::game::sbw_world as raw;
 
@@ -170,6 +173,14 @@ pub fn raycast_entities(
         .filter(|e| Some(e.entity_id) != skip)
         .filter_map(|e| ray_aabb(origin, dir, e.min, e.max, max_t).map(|t| (e, t)))
         .min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+pub fn queue_catapult(dimension: &str, pos: [i32; 3]) {
+    raw::queue_block_action(dimension, raw::BlockAction::Catapult(pos));
+}
+
+pub fn queue_open_container(dimension: &str, pos: [i32; 3], spawn_vehicle: bool) {
+    raw::queue_block_action(dimension, raw::BlockAction::OpenContainer(pos, spawn_vehicle));
 }
 
 #[cfg(test)]

@@ -266,20 +266,22 @@ pub(crate) fn draw(
 
     // 1. Termal (1 = FLIR) veya Gece Görüşü (2 = NVG): görüntü işleme `render_fx.rs` world_drawn shader'ında yapılır;
     // burada yalnızca üst bilgi etiketi çizilir.
-    if vision_mode == 1 {
-        let tag = "[K] TERMAL (FLIR)  |  [K] Gece Gorusu";
-        let tw = host.text_width(tag);
-        host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
-        host.text(batch, tag, [cx - tw * 0.5, 34.0], 0x66FF_88, true);
-    } else if vision_mode == 2 {
-        let tag = "[K] GECE GORUSU (NVG)  |  [K] Kapat";
-        let tw = host.text_width(tag);
-        host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
-        host.text(batch, tag, [cx - tw * 0.5, 34.0], 0x88FF_99, true);
-    }
+    if !feed.no_avionics {
+        if vision_mode == 1 {
+            let tag = "[K] TERMAL (FLIR)  |  [K] Gece Gorusu";
+            let tw = host.text_width(tag);
+            host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
+            host.text(batch, tag, [cx - tw * 0.5, 34.0], 0x66FF_88, true);
+        } else if vision_mode == 2 {
+            let tag = "[K] GECE GORUSU (NVG)  |  [K] Kapat";
+            let tw = host.text_width(tag);
+            host.fill(batch, [cx - tw * 0.5 - 4.0, 32.0, tw + 8.0, 12.0], 0x8800_0000);
+            host.text(batch, tag, [cx - tw * 0.5, 34.0], 0x88FF_99, true);
+        }
 
-    // Radar ve yön göstergesi: tüm araçlar ve dronlar.
-    draw_radar(host, batch, feed, radar, jammed);
+        // Radar: aviyonikli araçlar ve dronlar.
+        draw_radar(host, batch, feed, radar, jammed);
+    }
     draw_heading(host, batch, feed);
     if jammed {
         let tag = "!! KARISTIRMA: KILIT / TERMAL / RADAR DEVRE DISI !!";
@@ -467,20 +469,19 @@ pub(crate) fn draw(
     }
 }
 
-/// Yaya Termal Gözlük HUD'u: FOV konili mini radar (±45°), FLIR/NVG vizörü, X kilit ve Ü Gizli Destek paneli.
+/// Yaya Termal Gözlük HUD'u: FOV konili mini radar (±45°), FLIR/NVG vizörü, X kilit,
+/// sol alt hedef tarayıcı (ad/can/zırh), gelen destek geri sayımı ve Ü Gizli Destek paneli.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_goggles(
     host: &dyn Host,
     batch: &mut HudBatch,
     player_yaw: f32,
     vision_mode: u8,
-    manual_locked: bool,
     contacts: &[RadarContact],
-    secret_open: bool,
-    weapon_idx: u8,
-    ammo_idx: u8,
-    cooldown_pct: u8,
+    cg: &crate::goggles::ClientGoggles,
+    confirm_catastrophic: bool,
 ) {
+    let manual_locked = cg.lock.is_some();
     let (w, h) = (batch.width, batch.height);
 
     // 1. Sağ üst: FOV sınırlı mini radar (±45° görüş konisi; harici keşfedilenler 360° kırmızı).
@@ -553,34 +554,139 @@ pub(crate) fn draw_goggles(
         host.text(batch, lt, [w * 0.5 - ltw * 0.5, 28.0], 0xFF_55_55, true);
     }
 
+    // 2b. Gelen destek silahı geri sayımı (üst-orta, kask takılıyken her zaman görünür).
+    if cg.incoming_wid != 0 {
+        let wname = crate::engine::vehicle_weapon::weapon(cg.incoming_wid).map_or("Destek", |wd| wd.name);
+        let secs = f32::from(cg.incoming_tenths) * 0.1;
+        let extra = if cg.incoming_count > 1 {
+            format!(" (+{})", cg.incoming_count - 1)
+        } else {
+            String::new()
+        };
+        let msg = format!("GELIYOR: {wname} - {secs:.1} sn{extra}");
+        let tw = host.text_width(&msg);
+        let bx = w * 0.5 - tw * 0.5 - 8.0;
+        let by = if manual_locked { 42.0 } else { 28.0 };
+        host.fill(batch, [bx, by, tw + 16.0, 16.0], 0xCC18_1006);
+        host.fill(batch, [bx, by, tw + 16.0, 1.5], 0xFFFF_AA33);
+        host.text(batch, &msg, [bx + 8.0, by + 4.0], 0xFF_CC_44, true);
+    }
+
+    // 2c. Sol alt: bakılan canlının adı, canı ve varsa zırh seviyesi.
+    if let Some(t) = &cg.looked {
+        let hp_cur = t.health.max(0.0);
+        let hp_max = t.max_health.max(hp_cur).max(1.0);
+        let hp_ratio = (hp_cur / hp_max).clamp(0.0, 1.0);
+        let l1 = t.name.clone();
+        let l2 = format!("CAN: {:.0} / {:.0}", hp_cur, hp_max);
+        let l3 = if t.armor_tier > 0 {
+            let tier = match t.armor_tier {
+                3 => "YUKSEK",
+                2 => "ORTA",
+                _ => "DUSUK",
+            };
+            Some(format!("ZIRH SEVIYESI: {tier}"))
+        } else if t.armor > 0.0 {
+            Some(format!("ZIRH: {:.0}", t.armor))
+        } else {
+            None
+        };
+        let mut bw = host.text_width(&l1).max(host.text_width(&l2)).max(130.0);
+        if let Some(ref s3) = l3 {
+            bw = bw.max(host.text_width(s3));
+        }
+        bw += 16.0;
+        let bh = if l3.is_some() { 52.0 } else { 40.0 };
+        let bx = 12.0;
+        let by = h - bh - 16.0;
+        host.fill(batch, [bx, by, bw, bh], 0xB808_1610);
+        host.fill(batch, [bx, by, bw, 1.5], 0xEE50_FF80);
+        host.text(batch, &l1, [bx + 8.0, by + 5.0], 0xEE_FF_EE, true);
+        host.text(batch, &l2, [bx + 8.0, by + 17.0], 0x80_FF_90, true);
+        let bar_w = bw - 16.0;
+        host.fill(batch, [bx + 8.0, by + 29.0, bar_w, 4.0], 0xAA20_2820);
+        let hp_col = if hp_ratio > 0.5 {
+            0xFF44_EE66
+        } else if hp_ratio > 0.25 {
+            0xFFFF_BB33
+        } else {
+            0xFFFF_4444
+        };
+        host.fill(batch, [bx + 8.0, by + 29.0, bar_w * hp_ratio, 4.0], hp_col);
+        if let Some(ref s3) = l3 {
+            host.text(batch, s3, [bx + 8.0, by + 37.0], 0x70_CC_FF, true);
+        }
+    }
+
     // 3. Gizli Destek Bölümü paneli (sağ alt).
-    if secret_open && vision_mode > 0 {
+    if cg.secret_open && vision_mode > 0 {
         let weapons = crate::goggles::SUPPORT_WEAPONS;
-        let idx = usize::from(weapon_idx) % weapons.len();
+        let idx = usize::from(cg.weapon_idx) % weapons.len();
         let wid = weapons[idx];
         let (wname, sub) = if let Some(wd) = crate::engine::vehicle_weapon::weapon(wid) {
             let sub = wd
                 .ammo
-                .get(usize::from(ammo_idx).min(wd.ammo.len().saturating_sub(1)))
+                .get(usize::from(cg.ammo_idx).min(wd.ammo.len().saturating_sub(1)))
                 .map_or("", |a| a.name);
             (wd.name, sub)
         } else {
             ("Destek", "")
         };
-        let l1 = format!("GIZLI DESTEK ({}/{})", idx + 1, weapons.len());
-        let l2 = if sub.is_empty() { wname.to_owned() } else { format!("{wname}  [{sub}]") };
-        let l3 = if cooldown_pct > 0 {
-            format!("HAZIRLANIYOR %{cooldown_pct}")
+        let credit_str = if cg.credits_left == crate::goggles::CREDITS_UNLIMITED {
+            "KREDI: SINIRSIZ".to_owned()
+        } else if cg.credits_left < crate::goggles::CREDIT_MAX && cg.next_credit_secs > 0 {
+            format!(
+                "KREDI: {}/{} (+1: {}d {:02}s)",
+                cg.credits_left,
+                crate::goggles::CREDIT_MAX,
+                cg.next_credit_secs / 60,
+                cg.next_credit_secs % 60
+            )
         } else {
-            "Tekerlek: Silah | N: Tur | Bos El Sag Tik: Ates".to_owned()
+            format!("KREDI: {}/{}", cg.credits_left, crate::goggles::CREDIT_MAX)
         };
-        let bw = host.text_width(&l1).max(host.text_width(&l2)).max(host.text_width(&l3)).max(190.0) + 16.0;
+        let l1 = format!("GIZLI DESTEK ({}/{})  |  {credit_str}", idx + 1, weapons.len());
+        let l2 = if sub.is_empty() { wname.to_owned() } else { format!("{wname}  [{sub}]") };
+        let l3 = if cg.credits_left == 0 {
+            "KREDI TUKENDI (10 dk'da 3 kredi)".to_owned()
+        } else if cg.cooldown_pct > 0 {
+            format!("HAZIRLANIYOR %{}", cg.cooldown_pct)
+        } else {
+            "Tekerlek: Silah | N: Tur | Bos El Sag Tik: Cagir (15-20s)".to_owned()
+        };
+        let bw = host.text_width(&l1).max(host.text_width(&l2)).max(host.text_width(&l3)).max(210.0) + 16.0;
         let bx = w - bw - 12.0;
         let by = h - 58.0;
         host.fill(batch, [bx, by, bw, 46.0], 0xB80A_1810);
         host.fill(batch, [bx, by, bw, 1.5], 0xEE50_FF80);
         host.text(batch, &l1, [bx + 8.0, by + 5.0], 0x70_FF_90, true);
         host.text(batch, &l2, [bx + 8.0, by + 18.0], 0xFF_EE_70, true);
-        host.text(batch, &l3, [bx + 8.0, by + 31.0], if cooldown_pct > 0 { 0xFF_88_55 } else { 0xBB_DD_BB }, true);
+        let l3_col = if cg.credits_left == 0 {
+            0xFF_55_55
+        } else if cg.cooldown_pct > 0 {
+            0xFF_88_55
+        } else {
+            0xBB_DD_BB
+        };
+        host.text(batch, &l3, [bx + 8.0, by + 31.0], l3_col, true);
+    }
+
+    // 4. Katastrofik Bomba onay popup'ı (ekran ortası).
+    if confirm_catastrophic {
+        let p1 = "!! KATASTROFIK BOMBA ONAYI !!";
+        let p2 = "EMIN MISINIZ? (Agir bombanin 20x gucu - Varis: 30 sn)";
+        let p3 = "[ENTER] Atesle   |   [ESC / Sag Tik] Iptal";
+        let pw = host.text_width(p1).max(host.text_width(p2)).max(host.text_width(p3)).max(240.0) + 28.0;
+        let ph = 56.0;
+        let px = (w - pw) * 0.5;
+        let py = (h - ph) * 0.5;
+        host.fill(batch, [px - 2.0, py - 2.0, pw + 4.0, ph + 4.0], 0xEEFF_3322);
+        host.fill(batch, [px, py, pw, ph], 0xEE18_0606);
+        let w1 = host.text_width(p1);
+        let w2 = host.text_width(p2);
+        let w3 = host.text_width(p3);
+        host.text(batch, p1, [px + (pw - w1) * 0.5, py + 8.0], 0xFF_44_33, true);
+        host.text(batch, p2, [px + (pw - w2) * 0.5, py + 23.0], 0xFF_EE_66, true);
+        host.text(batch, p3, [px + (pw - w3) * 0.5, py + 38.0], 0xEE_EE_EE, true);
     }
 }

@@ -83,24 +83,36 @@ impl Recipe {
     }
 }
 
+static PENDING_STATION_OPEN: Mutex<Vec<(u128, String, [i32; 3], &'static str, &'static str)>> = Mutex::new(Vec::new());
+
 impl Mod {
     pub(super) fn open_station(&self, host: &mut dyn Host, event: &RightClickBlockEvent) -> Flow {
-        let (block, title) = match host.lit_block_name(event.pos) {
-            Some(RESEARCH) => (RESEARCH, "Plan Araştırma Masası"),
-            Some(ASSEMBLY) => (ASSEMBLY, "Araç Montaj Masası"),
+        let (block, title) = match host.block(event.pos).as_str() {
+            RESEARCH => (RESEARCH, "Plan Araştırma Masası"),
+            ASSEMBLY => (ASSEMBLY, "Araç Montaj Masası"),
             _ => return Flow::Continue,
         };
         let Some(player) = host.acting_player() else { return Flow::Continue };
-        let mut session = Session {
-            window: 0, pos: event.pos, dimension: player.dimension, block, page: 0, pending: None,
-            recipes: RECIPES.iter().enumerate().filter(|(_, r)| r.research == (block == RESEARCH))
-                .map(|(i, _)| i).collect(),
-        };
-        if let Some(window) = host.open_menu(player.uuid, 6, Text::literal(title), session.slots()) {
-            session.window = window;
-            self.stations.lock().unwrap().insert(player.uuid, session);
+        let mut q = PENDING_STATION_OPEN.lock().unwrap();
+        if !q.iter().any(|(u, _, _, _, _)| *u == player.uuid) {
+            q.push((player.uuid, player.dimension, event.pos, block, title));
         }
         Flow::Cancel
+    }
+
+    pub(super) fn flush_station_opens(&self, host: &mut dyn Host) {
+        let reqs = std::mem::take(&mut *PENDING_STATION_OPEN.lock().unwrap());
+        for (uuid, dimension, pos, block, title) in reqs {
+            let mut session = Session {
+                window: 0, pos, dimension, block, page: 0, pending: None,
+                recipes: RECIPES.iter().enumerate().filter(|(_, r)| r.research == (block == RESEARCH))
+                    .map(|(i, _)| i).collect(),
+            };
+            if let Some(window) = host.open_menu(uuid, 6, Text::literal(title), session.slots()) {
+                session.window = window;
+                self.stations.lock().unwrap().insert(uuid, session);
+            }
+        }
     }
 
     pub(super) fn station_click(&self, host: &mut dyn Host, e: &MenuClickedEvent) {
@@ -127,7 +139,7 @@ impl Mod {
         let Some(s) = sessions.get_mut(&p.uuid) else { return };
         let dist: f64 = s.pos.iter().zip(p.position).map(|(&x, y)| (f64::from(x) + 0.5 - y).powi(2)).sum();
         if p.dimension != s.dimension || dist > 64.0 || p.health <= 0.0 || p.game_mode == 3
-            || host.lit_block_name(s.pos) != Some(s.block) {
+            || host.block(s.pos) != s.block {
             sessions.remove(&p.uuid);
             drop(sessions);
             host.close_menu(p.uuid);

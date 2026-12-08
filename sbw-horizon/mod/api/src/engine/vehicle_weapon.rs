@@ -61,6 +61,8 @@ pub const W_BOFORS_40MM: u8 = 29;
 pub const W_M102_105MM: u8 = 30;
 /// Type-63 cok namlulu roketatar (16 tup).
 pub const W_MLRS: u8 = 31;
+/// Katastrofik Bomba (MK-84 Agir Bomba'nin 20 kati gucte, 30 sn varis).
+pub const W_BOMB_CATASTROPHIC: u8 = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeaponKind {
@@ -289,14 +291,20 @@ static PRISM_SHELLS: [AmmoDef; 1] = [
 ];
 static BOMB_MK82_SHELLS: [AmmoDef; 1] = [
     AmmoDef {
-        name: "MK-82 500lb", item: "sbw:large_shell_he", shell: ShellKind::He, damage: 600.0, explosion_damage: 420.0,
-        explosion_radius: 16.0, velocity: 0.25, gravity: 0.055, life: 200, ap_durability: 0.0, spread: 0.2, pellets: 1,
+        name: "MK-82 500lb", item: "sbw:large_shell_he", shell: ShellKind::He, damage: 1800.0, explosion_damage: 1260.0,
+        explosion_radius: 36.0, velocity: 0.25, gravity: 0.055, life: 200, ap_durability: 0.0, spread: 0.2, pellets: 1,
     },
 ];
 static BOMB_MK84_SHELLS: [AmmoDef; 1] = [
     AmmoDef {
-        name: "MK-84 2000lb", item: "sbw:large_shell_he", shell: ShellKind::He, damage: 1200.0, explosion_damage: 750.0,
-        explosion_radius: 24.0, velocity: 0.15, gravity: 0.06, life: 240, ap_durability: 0.0, spread: 0.15, pellets: 1,
+        name: "MK-84 2000lb", item: "sbw:large_shell_he", shell: ShellKind::He, damage: 9600.0, explosion_damage: 6000.0,
+        explosion_radius: 64.0, velocity: 0.15, gravity: 0.06, life: 240, ap_durability: 0.0, spread: 0.15, pellets: 1,
+    },
+];
+static BOMB_CATASTROPHIC_SHELLS: [AmmoDef; 1] = [
+    AmmoDef {
+        name: "Katastrofik", item: "sbw:large_shell_he", shell: ShellKind::He, damage: 192_000.0, explosion_damage: 120_000.0,
+        explosion_radius: 160.0, velocity: 0.12, gravity: 0.065, life: 280, ap_durability: 0.0, spread: 0.05, pellets: 1,
     },
 ];
 static AGM65_SHELLS: [AmmoDef; 1] = [
@@ -383,7 +391,7 @@ const fn weapon_def(id: u8, name: &'static str, kind: WeaponKind, ammo: &'static
     }
 }
 
-static WEAPONS: [WeaponDef; 31] = [
+static WEAPONS: [WeaponDef; 32] = [
     WeaponDef { rpm: 450.0, bypass_armor: 0.6, zoom: 2.5, fire_sound: "sbw:m_2_hb_fire_3p", mag_size: 100, heat_per_shot: 1.8, cool_per_tick: 0.7, ..weapon_def(W_HMG, "12.7 mm Agir Makineli", WeaponKind::Gun, &HMG_AMMO) },
     WeaponDef { reload_ticks: 150, zoom: 4.0, fire_sound: "sbw:bmp_2_missile_fire_3p", ..weapon_def(W_TOW, "TOW Fuze", WeaponKind::WireMissile, &NO_AMMO) },
     WeaponDef { reload_ticks: 100, zoom: 2.0, fire_sound: "sbw:medium_rocket_fire", mag_size: 12, ..weapon_def(W_ROCKET, "Roketatar", WeaponKind::Rocket, &ROCKET_AMMO) },
@@ -446,6 +454,10 @@ static WEAPONS: [WeaponDef; 31] = [
     WeaponDef {
         reload_ticks: 90, zoom: 1.5, fire_sound: "sbw:medium_rocket_fire", mag_size: 2,
         ..weapon_def(W_BOMB_MK84, "MK-84 Agir Bomba", WeaponKind::Bomb, &BOMB_MK84_SHELLS)
+    },
+    WeaponDef {
+        reload_ticks: 200, zoom: 1.5, fire_sound: "sbw:medium_rocket_fire", mag_size: 1,
+        ..weapon_def(W_BOMB_CATASTROPHIC, "Katastrofik Bomba", WeaponKind::Bomb, &BOMB_CATASTROPHIC_SHELLS)
     },
     WeaponDef {
         reload_ticks: 110, zoom: 4.0, fire_sound: "sbw:bmp_2_missile_fire_3p", mag_size: 4,
@@ -833,7 +845,7 @@ pub fn vehicle_weapon_penetration(weapon_id: u8, shell: ShellKind, ammo_item: &s
             ShellKind::He => PenetrationClass::Medium,
             _ => PenetrationClass::Weak,
         },
-        W_BOMB_MK82 | W_BOMB_MK84 | W_ANNIHILATOR_CANNON | W_PRISM_LASER | W_WAVEFORCE_BEAM => {
+        W_BOMB_MK82 | W_BOMB_MK84 | W_BOMB_CATASTROPHIC | W_ANNIHILATOR_CANNON | W_PRISM_LASER | W_WAVEFORCE_BEAM => {
             PenetrationClass::StrongHeavyBomb
         }
         _ => PenetrationClass::Weak,

@@ -172,7 +172,7 @@ impl Game<'_> {
             }
             for item in ["sbw:small_rocket_model", "sbw:rocket_incendiary", "sbw:rocket_poison", "sbw:rocket_smoke",
                 "sbw:rocket_flash", "sbw:swarm_drone_model", "sbw:c4_placed", "sbw:claymore_placed", "sbw:blu_43_placed",
-                "sbw:tm_62", "sbw:ptkm_1r", "sbw:cannon_shell_model"] {
+                "sbw:tm_62", "sbw:ptkm_1r", "sbw:cannon_shell_model", "sbw:radar_head"] {
                 list.push(item.to_owned());
             }
             list.dedup();
@@ -194,55 +194,48 @@ impl Game<'_> {
         self.draw_model_cache(&ROCKETS, camera, out, glam::Vec3::NEG_Z, 0.8, 256.0);
         self.draw_model_cache(&DRONES, camera, out, glam::Vec3::NEG_Z, 1.0, 160.0);
         self.draw_model_cache(&SENSOR_DRONES, camera, out, glam::Vec3::NEG_Z, 1.0, 256.0);
-        let placed = PLACED.lock().unwrap().clone();
-        if placed.is_empty() {
-            return;
-        }
-        let range = 64.0 * self.view_scale();
-        let extent = glam::DVec3::splat(0.6);
-        self.mark_entity(out.len(), "minecraft:item_display");
-        for (item, feet, yaw) in placed {
-            let position = glam::DVec3::from_array(feet);
-            if !self.entity_in_view(camera, position, range, position - extent, position + extent) {
-                continue;
-            }
-            let pose = glam::Mat4::from_scale_rotation_translation(
-                glam::Vec3::ONE,
-                glam::Quat::from_rotation_y((-yaw).to_radians()),
-                (position - camera).as_vec3(),
-            );
-            let state = self.resolve_item(&ItemStack::new(item, 1), DisplayContext::None, None, 0);
-            let light = self.world.light(position.x.floor() as i32, (position.y + 0.2).floor() as i32, position.z.floor() as i32);
-            self.submit_item_world(&state, pose, horizon_client::block_entity_render::vertex_light(light), out);
-        }
-        // Karakter dış görünüşü: termal gözlük takılı oyuncuların göz/kask önünde 3B gözlük modeli (1. şahısta kendini çizmez).
-        let goggles = GOGGLES.lock().unwrap().clone();
-        if !goggles.is_empty() {
-            let g_range = 64.0 * self.view_scale();
-            let g_ext = glam::DVec3::splat(0.4);
-            let g_state = self.resolve_item(&ItemStack::new("sbw:thermal_imaging_goggles", 1), DisplayContext::None, None, 0);
+        // 3 Modlu Radar İstasyonu dönen üst kafası (`sbw:radar_head`): aktifken 360° kesintisiz döner.
+        let radars = super::sbw_world::radar_render_list(self.dim.id());
+        if !radars.is_empty() {
+            static RADAR_EPOCH: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+            let elapsed = RADAR_EPOCH.get_or_init(Instant::now).elapsed().as_secs_f32();
+            let r_range = 128.0 * self.view_scale();
+            let r_ext = glam::DVec3::splat(5.0);
+            let head_state = self.resolve_item(&ItemStack::new("sbw:radar_head", 1), DisplayContext::None, None, 0);
             self.mark_entity(out.len(), "minecraft:item_display");
-            for (eye_arr, yaw_deg, pitch_deg) in goggles {
-                let eye = glam::DVec3::from_array(eye_arr);
-                if (eye - camera).length_squared() < 0.20 {
+            for (rpos, active) in radars {
+                let center = glam::DVec3::new(rpos[0] as f64 + 0.5, rpos[1] as f64 + 0.5, rpos[2] as f64 + 0.5);
+                if !self.entity_in_view(camera, center, r_range, center - r_ext, center + r_ext) {
                     continue;
                 }
-                let yr = f64::from(yaw_deg).to_radians();
-                let pr = f64::from(pitch_deg).to_radians();
-                let fwd = glam::DVec3::new(-yr.sin() * pr.cos(), -pr.sin(), yr.cos() * pr.cos());
-                let pos = eye + fwd * 0.27;
-                if !self.entity_in_view(camera, pos, g_range, pos - g_ext, pos + g_ext) {
-                    continue;
-                }
-                let rot = glam::Quat::from_rotation_y((-yaw_deg).to_radians())
-                    * glam::Quat::from_rotation_x(pitch_deg.to_radians());
+                let yaw_deg = if active { (elapsed * 90.0) % 360.0 } else { 0.0 };
                 let pose = glam::Mat4::from_scale_rotation_translation(
-                    glam::Vec3::splat(0.55),
-                    rot,
-                    (pos - camera).as_vec3(),
+                    glam::Vec3::ONE,
+                    glam::Quat::from_rotation_y((-yaw_deg).to_radians()),
+                    (center - camera).as_vec3(),
                 );
-                let light = self.world.light(pos.x.floor() as i32, pos.y.floor() as i32, pos.z.floor() as i32);
-                self.submit_item_world(&g_state, pose, horizon_client::block_entity_render::vertex_light(light), out);
+                let light = self.world.light(rpos[0], rpos[1] + 2, rpos[2]);
+                self.submit_item_world(&head_state, pose, horizon_client::block_entity_render::vertex_light(light), out);
+            }
+        }
+        let placed = PLACED.lock().unwrap().clone();
+        if !placed.is_empty() {
+            let range = 64.0 * self.view_scale();
+            let extent = glam::DVec3::splat(0.6);
+            self.mark_entity(out.len(), "minecraft:item_display");
+            for (item, feet, yaw) in placed {
+                let position = glam::DVec3::from_array(feet);
+                if !self.entity_in_view(camera, position, range, position - extent, position + extent) {
+                    continue;
+                }
+                let pose = glam::Mat4::from_scale_rotation_translation(
+                    glam::Vec3::ONE,
+                    glam::Quat::from_rotation_y((-yaw).to_radians()),
+                    (position - camera).as_vec3(),
+                );
+                let state = self.resolve_item(&ItemStack::new(item, 1), DisplayContext::None, None, 0);
+                let light = self.world.light(position.x.floor() as i32, (position.y + 0.2).floor() as i32, position.z.floor() as i32);
+                self.submit_item_world(&state, pose, horizon_client::block_entity_render::vertex_light(light), out);
             }
         }
     }

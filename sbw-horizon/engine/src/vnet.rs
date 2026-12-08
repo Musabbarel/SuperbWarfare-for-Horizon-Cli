@@ -275,6 +275,8 @@ pub struct VFeed {
     pub camera_drone: bool,
     /// Araç karıştırılıyor (jammer): kilit, termal, radar kapalı.
     pub jammed: bool,
+    /// Gece görüşü / termal ve radar aviyonikleri kapalı (JU-87).
+    pub no_avionics: bool,
 }
 
 impl VFeed {
@@ -317,6 +319,7 @@ impl VFeed {
         w.b(self.drone_bomb_used);
         w.b(self.camera_drone);
         w.b(self.jammed);
+        w.b(self.no_avionics);
         w.0
     }
 
@@ -358,6 +361,7 @@ impl VFeed {
         f.drone_bomb_used = r.b()?;
         f.camera_drone = r.b()?;
         f.jammed = r.b()?;
+        f.no_avionics = r.b()?;
         r.done().then_some(f)
     }
 }

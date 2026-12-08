@@ -605,7 +605,20 @@ def build_vehicle(vehicle_id, spec):
         write_json(ASSETS / f"items/{name}.json", {"model": item_model(name)})
         write_json(DATA / f"item/{name}.json", {"template": "minecraft:stick", "max_stack_size": 1})
     print(f"{vehicle_id} pivotlar (model px): {pivots}")
-    copy_asset(tex_rel, ASSETS / f"textures/item/{vehicle_id}_model.png")
+    tex_out = ASSETS / f"textures/item/{vehicle_id}_model.png"
+    layer_rel = spec.get("texture_layer") or (
+        f"{tex_rel[:-4]}_layer.png" if tex_rel.endswith(".png") and (EXTRACTED / f"{tex_rel[:-4]}_layer.png").exists() else None
+    )
+    if layer_rel and (EXTRACTED / layer_rel).exists():
+        from PIL import Image
+        tex_out.parent.mkdir(parents=True, exist_ok=True)
+        base_img = Image.open(EXTRACTED / tex_rel).convert("RGBA")
+        layer_img = Image.open(EXTRACTED / layer_rel).convert("RGBA")
+        if layer_img.size != base_img.size:
+            layer_img = layer_img.resize(base_img.size, Image.Resampling.NEAREST)
+        Image.alpha_composite(base_img, layer_img).save(tex_out)
+    else:
+        copy_asset(tex_rel, tex_out)
 
     if vehicle_id != "vehicle_assembling_table":
         write_json(ASSETS / f"models/item/{vehicle_id}.json", {

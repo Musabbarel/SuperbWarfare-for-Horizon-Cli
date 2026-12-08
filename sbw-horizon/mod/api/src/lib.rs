@@ -16,6 +16,8 @@ mod hud_draw;
 mod render_fx;
 mod sensors;
 mod stations;
+mod radar_ui;
+mod settings_guide;
 mod vehicle_fire;
 mod vehicle_net;
 mod vehicle_hud;
@@ -649,6 +651,8 @@ struct Deployable {
 
 struct Mod {
     stations: Mutex<HashMap<u128, stations::Session>>,
+    radars: Mutex<HashMap<u128, radar_ui::RadarSession>>,
+    panels: Mutex<HashMap<u128, settings_guide::PanelSession>>,
     guns_def: Vec<GunDef>,
     guns: Mutex<HashMap<u128, Tracked>>,
     pending: Mutex<HashMap<u128, Vec<Input>>>,
@@ -701,6 +705,8 @@ struct Mod {
     client_goggles: Mutex<goggles::ClientGoggles>,
     /// İstemci: Shift basılı mı (Shift+K ile gözlük çıkarma).
     shift_down: Mutex<bool>,
+    /// İstemci: Katastrofik Bomba onay popup'ı açık zamanı (Enter ile ateşle, ESC/sağ tık iptal).
+    catastrophic_confirm: Mutex<Option<Instant>>,
     /// Sunucu: tek tick'te biriken silah sesleri (`CH_SOUND` toplu gönderim — 32 paket/tick koruması, L1).
     pending_sounds: Mutex<Vec<(String, u128, f32, SoundMsg)>>,
     /// Sunucu: `sbw:hello` cevabı beklenen oyuncular (UUID -> giriş tick'i, L2/L3).
@@ -716,6 +722,8 @@ struct Mod {
 pub fn hooks() -> Box<dyn Hooks> {
     Box::new(Mod {
         stations: Mutex::default(),
+        radars: Mutex::default(),
+        panels: Mutex::default(),
         guns_def: gun_table(),
         guns: Mutex::new(HashMap::new()),
         pending: Mutex::new(HashMap::new()),
@@ -755,6 +763,7 @@ pub fn hooks() -> Box<dyn Hooks> {
         goggles: Mutex::new(HashMap::new()),
         client_goggles: Mutex::new(goggles::ClientGoggles::default()),
         shift_down: Mutex::new(false),
+        catastrophic_confirm: Mutex::new(None),
         pending_sounds: Mutex::new(Vec::new()),
         hello_pending: Mutex::new(HashMap::new()),
         last_client_dim: Mutex::new(None),
@@ -2081,13 +2090,17 @@ impl Mod {
                 true
             }
             "sbw:monitor" => {
+                if host.sneaking() {
+                    self.queue_settings_panel(uuid);
+                    return true;
+                }
                 // Görüş modu istemcinindir (K tuşu da değiştirir): sıradakini istemciye bildir.
                 let next = (wb::input(uuid).vision + 1) % 3;
                 let _ = host.net_send_to_player(uuid, CH_VISION, &[next]);
                 let msg = match next {
-                    1 => "[sbw] Taktik Monitör: Termal (FLIR) AÇIK",
-                    2 => "[sbw] Taktik Monitör: Gece Görüşü (NVG) AÇIK",
-                    _ => "[sbw] Taktik Monitör: Kapalı",
+                    1 => "[sbw] Taktik Monitör: Termal (FLIR) AÇIK (Shift+Sağ Tık: Ayarlar & Rehber)",
+                    2 => "[sbw] Taktik Monitör: Gece Görüşü (NVG) AÇIK (Shift+Sağ Tık: Ayarlar & Rehber)",
+                    _ => "[sbw] Taktik Monitör: Kapalı (Shift+Sağ Tık: Ayarlar & Rehber)",
                 };
                 let _ = host.action_bar(uuid, Text::literal(msg));
                 true
@@ -2485,15 +2498,13 @@ impl Mod {
                 fl.pos = fl.pos + fl.vel;
                 fl.vel = Vec3::new(fl.vel.x * 0.96, (fl.vel.y - 0.022).max(-0.45), fl.vel.z * 0.96);
                 flare_positions.insert(fl.id, fl.pos);
-                if fl.ttl % 2 == 0 {
-                    flare_fx.push(arr(fl.pos));
-                }
+                flare_fx.push(arr(fl.pos));
                 true
             });
         }
         for p in flare_fx {
-            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, p, [0.15, 0.15, 0.15], 0.02, 4);
-            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, p, [0.2, 0.2, 0.2], 0.02, 2);
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, p, [0.22, 0.22, 0.22], 0.04, 8);
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, p, [0.28, 0.28, 0.28], 0.03, 4);
         }
 
         let shooters: HashMap<u128, Shooter> = self.shooters.lock().unwrap().clone();
@@ -2872,16 +2883,30 @@ fn apply_detonation(
             }
         }
         let blast_r = block_blast_radius(r);
-        if blast_r > 0.0 {
+        if r >= 100.0 {
+            // Katastrofik Bomba: merkez + 6 yönlü halka + derin krater, ateşli dev yıkım.
+            wb::queue_explosion(dimension, p, 32.0, true, true);
+            wb::queue_explosion(dimension, [p[0], p[1] - 10.0, p[2]], 30.0, true, true);
+            for i in 0..6 {
+                let a = (i as f64 / 6.0) * std::f64::consts::TAU;
+                let off = [p[0] + a.cos() * 22.0, p[1], p[2] + a.sin() * 22.0];
+                wb::queue_explosion(dimension, off, 28.0, true, true);
+            }
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::ExplosionEmitter), None, p, [24.0, 14.0, 24.0], 0.0, 40);
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::Flame), None, p, [24.0, 12.0, 24.0], 0.15, 80);
+            let _ = host.send_particles(&ParticleOptions::simple(ParticleType::LargeSmoke), None, p, [28.0, 18.0, 28.0], 0.08, 60);
+        } else if blast_r > 0.0 {
             wb::queue_explosion(dimension, p, blast_r, false, true);
         }
+        let emit_n = if blast_r >= 20.0 { 12 } else if blast_r >= 10.0 { 5 } else { 1 };
+        let emit_sp = if blast_r >= 10.0 { f64::from(blast_r) * 0.25 } else { 0.2 };
         let _ = host.send_particles(
             &ParticleOptions::simple(ParticleType::ExplosionEmitter),
             None,
             p,
-            [0.2, 0.2, 0.2],
+            [emit_sp, emit_sp * 0.6, emit_sp],
             0.0,
-            1,
+            emit_n,
         );
         let _ = host.send_particles(
             &ParticleOptions::simple(ParticleType::Explosion),
@@ -2943,7 +2968,14 @@ fn push_flash_star(
     let a_core = ((alpha * 240.0).clamp(0.0, 255.0)) as u32;
     let a_tip = ((alpha * 170.0).clamp(0.0, 255.0)) as u32;
     let base_angle = f64::from(seed & 0xFFFF) * 0.001;
-    let rays = if is_1p { 5 } else { 4 };
+    let density = settings_guide::particle_density();
+    let rays = match (is_1p, density) {
+        (_, 0) => 3,
+        (true, 1) => 5,
+        (false, 1) => 4,
+        (true, _) => 7,
+        (false, _) => 6,
+    };
     let ray_len = (if is_1p { 0.16 } else { 0.24 }) * f64::from(alpha) * size_mult;
     let width = (2.2 + 1.3 * alpha).max(1.0);
     for i in 0..rays {
@@ -2953,6 +2985,11 @@ fn push_flash_star(
         let tip = v3(pos) + dir * ray_len;
         primitives.line(pos, arr(mid), (a_core << 24) | 0xFF_F6B8, width);
         primitives.line(arr(mid), arr(tip), (a_tip << 24) | 0xFF_AA22, width * 0.65);
+        if density >= 2 && i % 2 == 0 {
+            let spark_a = ((alpha * 130.0).clamp(0.0, 255.0)) as u32;
+            let spark = tip + fwd * (0.14 * f64::from(alpha) * size_mult) + dir * (ray_len * 0.35);
+            primitives.line(arr(tip), arr(spark), (spark_a << 24) | 0xFF_7722, width * 0.45);
+        }
     }
     if is_1p {
         let tongue = v3(pos) + fwd * (0.24 * f64::from(alpha) * size_mult);
@@ -2962,7 +2999,65 @@ fn push_flash_star(
 
 fn machine(block: &str) -> bool {
     matches!(block, "sbw:charging_station" | "sbw:creative_charging_station" | "sbw:biogas_generator"
-        | "sbw:superb_item_interface" | "sbw:creative_superb_item_interface" | "sbw:vehicle_deployer")
+        | "sbw:superb_item_interface" | "sbw:creative_superb_item_interface" | "sbw:vehicle_deployer"
+        | "sbw:catapult_controller" | "sbw:radar")
+}
+
+const CONTAINER_COMMON_LOOT: &[(&str, u32, u32)] = &[
+    ("sbw:epic_material_pack", 2, 1),
+    ("sbw:cemented_carbide_block", 2, 1),
+    ("minecraft:experience_bottle", 2, 4),
+    ("sbw:rare_material_pack", 4, 2),
+    ("sbw:common_material_pack", 6, 3),
+    ("sbw:steel_block", 14, 1),
+    ("minecraft:gold_block", 20, 1),
+    ("sbw:handgun_ammo", 6, 64),
+    ("sbw:rifle_ammo", 6, 64),
+    ("sbw:shotgun_ammo", 6, 32),
+    ("sbw:sniper_ammo", 6, 32),
+    ("sbw:heavy_ammo", 6, 16),
+    ("minecraft:coal_block", 30, 9),
+];
+
+const CONTAINER_BLUEPRINT_LOOT: &[(&str, u32)] = &[
+    ("sbw:glock_17_blueprint", 60), ("sbw:mp_443_blueprint", 60), ("sbw:taser_blueprint", 60),
+    ("sbw:marlin_blueprint", 60), ("sbw:m_1911_blueprint", 60), ("sbw:glock_18_blueprint", 42),
+    ("sbw:m_79_blueprint", 42), ("sbw:m_4_blueprint", 42), ("sbw:sks_blueprint", 42),
+    ("sbw:m_870_blueprint", 42), ("sbw:ak_47_blueprint", 42), ("sbw:k_98_blueprint", 42),
+    ("sbw:mosin_nagant_blueprint", 42), ("sbw:hk_416_blueprint", 42), ("sbw:ak_12_blueprint", 42),
+    ("sbw:qbz_95_blueprint", 42), ("sbw:rpg_blueprint", 42), ("sbw:hunting_rifle_blueprint", 42),
+    ("sbw:m_2_hb_blueprint", 42), ("sbw:sentinel_blueprint", 15), ("sbw:bocek_blueprint", 15),
+    ("sbw:rpk_blueprint", 15), ("sbw:vector_blueprint", 15), ("sbw:mk_14_blueprint", 15),
+    ("sbw:m_60_blueprint", 15), ("sbw:svd_blueprint", 15), ("sbw:m_98b_blueprint", 15),
+    ("sbw:awm_blueprint", 15), ("sbw:devotion_blueprint", 15), ("sbw:insidious_blueprint", 15),
+    ("sbw:qbz_191_blueprint", 15), ("sbw:igla_9k38_blueprint", 10), ("sbw:trachelium_blueprint", 8),
+    ("sbw:secondary_cataclysm_blueprint", 8), ("sbw:ql_1031_blueprint", 8),
+    ("sbw:aa_12_blueprint", 5), ("sbw:ntw_20_blueprint", 5), ("sbw:minigun_blueprint", 5),
+    ("sbw:javelin_blueprint", 5),
+];
+
+fn pick_weighted_common(seed: u64) -> (&'static str, u32) {
+    let total: u32 = CONTAINER_COMMON_LOOT.iter().map(|e| e.1).sum();
+    let mut r = (seed % u64::from(total)) as u32;
+    for &(item, w, cnt) in CONTAINER_COMMON_LOOT {
+        if r < w {
+            return (item, cnt);
+        }
+        r -= w;
+    }
+    ("sbw:common_material_pack", 2)
+}
+
+fn pick_weighted_blueprint(seed: u64) -> &'static str {
+    let total: u32 = CONTAINER_BLUEPRINT_LOOT.iter().map(|e| e.1).sum();
+    let mut r = (seed % u64::from(total)) as u32;
+    for &(item, w) in CONTAINER_BLUEPRINT_LOOT {
+        if r < w {
+            return item;
+        }
+        r -= w;
+    }
+    "sbw:ak_47_blueprint"
 }
 
 impl Hooks for Mod {
@@ -3012,10 +3107,62 @@ impl Hooks for Mod {
     }
 
     fn right_click_block(&self, host: &mut dyn Host, event: &mut horizon_client::mod_api::RightClickBlockEvent) -> Flow {
+        let block = host.block(event.pos);
+        match block.as_str() {
+            "sbw:catapult_controller" => {
+                    if let Some(p) = host.acting_player() {
+                        world_bridge::queue_catapult(&p.dimension, event.pos);
+                        return Flow::Cancel;
+                    }
+                }
+                "sbw:container" => {
+                    if let Some(p) = host.acting_player() {
+                        world_bridge::queue_open_container(&p.dimension, event.pos, true);
+                        return Flow::Cancel;
+                    }
+                }
+                "sbw:small_container" => {
+                    if let Some(p) = host.acting_player() {
+                        let base = SERVER_TICKS.load(Ordering::Relaxed)
+                            .wrapping_mul(6364136223846793005)
+                            ^ (event.pos[0] as i64 as u64).wrapping_mul(1442695040888963407)
+                            ^ (event.pos[2] as i64 as u64);
+                        for i in 0..3u64 {
+                            let s = base.wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                            let (item, cnt) = pick_weighted_common(s);
+                            host.give_items(item, cnt);
+                        }
+                        world_bridge::queue_open_container(&p.dimension, event.pos, false);
+                        return Flow::Cancel;
+                    }
+                }
+                "sbw:lucky_container" => {
+                    if let Some(p) = host.acting_player() {
+                        let base = SERVER_TICKS.load(Ordering::Relaxed)
+                            .wrapping_mul(6364136223846793005)
+                            ^ (event.pos[0] as i64 as u64).wrapping_mul(1442695040888963407)
+                            ^ (event.pos[2] as i64 as u64);
+                        for i in 0..2u64 {
+                            let s = base.wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                            host.give_items(pick_weighted_blueprint(s), 1);
+                        }
+                        let (item, cnt) = pick_weighted_common(base.wrapping_add(777));
+                        host.give_items(item, cnt);
+                        world_bridge::queue_open_container(&p.dimension, event.pos, false);
+                        return Flow::Cancel;
+                    }
+                }
+                _ => {}
+        }
+        if self.open_radar(host, event) == Flow::Cancel {
+            return Flow::Cancel;
+        }
         self.open_station(host, event)
     }
 
     fn menu_clicked(&self, host: &mut dyn Host, event: &mut horizon_client::mod_api::MenuClickedEvent) {
+        self.radar_click(host, event);
+        self.panel_click(host, event);
         self.station_click(host, event);
     }
 
@@ -3023,6 +3170,14 @@ impl Hooks for Mod {
         let mut sessions = self.stations.lock().unwrap();
         if sessions.get(&event.uuid).is_some_and(|s| s.window == event.window) {
             sessions.remove(&event.uuid);
+        }
+        let mut radars = self.radars.lock().unwrap();
+        if radars.get(&event.uuid).is_some_and(|s| s.window == event.window) {
+            radars.remove(&event.uuid);
+        }
+        let mut panels = self.panels.lock().unwrap();
+        if panels.get(&event.uuid).is_some_and(|s| s.window == event.window) {
+            panels.remove(&event.uuid);
         }
     }
 
@@ -3034,7 +3189,7 @@ impl Hooks for Mod {
         let item = event.context.item.strip_prefix("sbw:")?;
         if !matches!(item, "aircraft_catapult" | "barbed_wire" | "blueprint_research_table"
             | "catapult_controller" | "charging_station" | "container" | "creative_charging_station"
-            | "jump_pad" | "lucky_container" | "small_container" | "vehicle_assembling_table") {
+            | "jump_pad" | "lucky_container" | "radar" | "small_container" | "vehicle_assembling_table") {
             return None;
         }
         let quadrant = ((event.context.yaw / 90.0 + 0.5).floor() as i32).rem_euclid(4) as usize;
@@ -3186,6 +3341,9 @@ impl Hooks for Mod {
 
     fn player_logged_out(&self, _host: &mut dyn Host, event: &mut PlayerLoggedOutEvent) {
         self.stations.lock().unwrap().remove(&event.player);
+        self.radars.lock().unwrap().remove(&event.player);
+        self.panels.lock().unwrap().remove(&event.player);
+        wb::unlink_radar(event.player);
         wb::forget_player(event.player);
         if let Some(t) = self.guns.lock().unwrap().remove(&event.player)
             && let Some((ldim, lpos)) = t.ub_light_cell
@@ -3238,7 +3396,12 @@ impl Hooks for Mod {
                 let _ = host.net_send_to_player(event.player, vnet::CH_DEPLOY, &vnet::encode_deploy(&deps));
             }
             if let Some(gs) = self.goggles.lock().unwrap().get(&event.player) {
-                let pkt = goggles::encode_goggles_state(gs, now, None);
+                let unlimited = host
+                    .server_players()
+                    .into_iter()
+                    .find(|p| p.uuid == event.player)
+                    .is_some_and(|p| p.game_mode == 1);
+                let pkt = goggles::encode_goggles_state(gs, now, None, unlimited, None);
                 let _ = host.net_send_to_player(event.player, goggles::CH_GOGGLES, &pkt);
             }
         }
@@ -3263,8 +3426,38 @@ impl Hooks for Mod {
             let _ = host.net_send_to_server(vnet::CH_VMENU, &[1]);
             return;
         }
+        if event.pressed && (key == "key.keyboard.enter" || key == "key.keyboard.keypad.enter") {
+            let active = {
+                let mut c = self.catastrophic_confirm.lock().unwrap();
+                let ok = c.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(12));
+                *c = None;
+                ok
+            };
+            if active
+                && wb::feed().is_none()
+                && self.vision_mode.load(Ordering::Relaxed) > 0
+                && self.client_goggles.lock().unwrap().secret_open
+            {
+                let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_FIRE_SUPPORT]);
+                return;
+            }
+        }
+        if event.pressed && key == "key.keyboard.escape" {
+            let was = self.catastrophic_confirm.lock().unwrap().take().is_some();
+            if was {
+                let at = host.player().map_or([0.0; 3], |p| [p.x, p.y, p.z]);
+                let _ = host.play_local_sound("minecraft:block.note_block.bass", at, 0.7, 0.7, 0);
+                return;
+            }
+        }
         if event.pressed && key == "key.keyboard.k" {
-            if wb::feed().is_some() {
+            *self.catastrophic_confirm.lock().unwrap() = None;
+            if let Some(feed) = wb::feed() {
+                if feed.no_avionics {
+                    self.vision_mode.store(0, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(0);
+                    return;
+                }
                 let next = (self.vision_mode.load(Ordering::Relaxed) + 1) % 3;
                 self.vision_mode.store(next, Ordering::Relaxed);
                 self.render_fx.set_vision_mode(next);
@@ -3290,6 +3483,7 @@ impl Hooks for Mod {
             && self.client_goggles.lock().unwrap().equipped
             && self.vision_mode.load(Ordering::Relaxed) > 0
         {
+            *self.catastrophic_confirm.lock().unwrap() = None;
             let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_TOGGLE_SECRET]);
             return;
         }
@@ -3342,10 +3536,25 @@ impl Hooks for Mod {
                 && wb::feed().is_none()
                 && host.held().is_none()
                 && self.vision_mode.load(Ordering::Relaxed) > 0
-                && self.client_goggles.lock().unwrap().secret_open
             {
-                let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_FIRE_SUPPORT]);
-                return;
+                let cg = self.client_goggles.lock().unwrap().clone();
+                if cg.secret_open {
+                    let wid = goggles::SUPPORT_WEAPONS[usize::from(cg.weapon_idx) % goggles::SUPPORT_WEAPONS.len()];
+                    if wid == vw::W_BOMB_CATASTROPHIC {
+                        let mut c = self.catastrophic_confirm.lock().unwrap();
+                        let at = host.player().map_or([0.0; 3], |p| [p.x, p.y, p.z]);
+                        if c.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(12)) {
+                            *c = None;
+                            let _ = host.play_local_sound("minecraft:block.note_block.bass", at, 0.7, 0.7, 0);
+                        } else {
+                            *c = Some(Instant::now());
+                            let _ = host.play_local_sound("minecraft:block.note_block.bass", at, 1.0, 0.5, 0);
+                        }
+                        return;
+                    }
+                    let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_FIRE_SUPPORT]);
+                    return;
+                }
             }
             let held = Self::held_grenade(host);
             let mut active = self.client_grenade.lock().unwrap();
@@ -3460,6 +3669,7 @@ impl Hooks for Mod {
             && self.client_goggles.lock().unwrap().secret_open
             && event.steps != 0.0
         {
+            *self.catastrophic_confirm.lock().unwrap() = None;
             let dir: i8 = if event.steps > 0.0 { -1 } else { 1 };
             let _ = host.net_send_to_server(goggles::CH_GOGGLES, &[goggles::CMD_SCROLL_WEAPON, dir as u8]);
             return Flow::Cancel;
@@ -3717,6 +3927,9 @@ impl Hooks for Mod {
         if host.window() {
             return;
         }
+        self.flush_radar_opens(host);
+        self.flush_station_opens(host);
+        self.flush_panel_opens(host);
         let forgotten = wb::take_forgotten_vehicles();
         if !forgotten.is_empty() {
             let mut lw = self.lock_warn_at.lock().unwrap();
@@ -3999,7 +4212,12 @@ impl Hooks for Mod {
                     vehicle_pos: m.vehicle_pos, is_aircraft: m.is_aircraft, altitude: m.altitude,
                     fuel_ratio: m.fuel_ratio, is_drone: m.is_drone, hover_locked: m.hover_locked,
                     camera_drone: m.camera_drone, vehicle_creative_box: false, vehicle_ammo_count: 0,
+                    no_avionics: m.no_avionics,
                 });
+                if m.no_avionics && self.vision_mode.load(Ordering::Relaxed) != 0 {
+                    self.vision_mode.store(0, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(0);
+                }
                 let mut cv = self.client_vehicle.lock().unwrap();
                 cv.hud_name = m.hud_name;
                 cv.hud_status = m.hud_status;
@@ -4625,7 +4843,15 @@ impl Hooks for Mod {
         if let Some(feed) = wb::feed() {
             let name = wb::player_name();
             let name = if name.is_empty() { "Sen" } else { name.as_str() };
-            let vmode = self.vision_mode.load(Ordering::Relaxed);
+            let vmode = if feed.no_avionics {
+                if self.vision_mode.load(Ordering::Relaxed) != 0 {
+                    self.vision_mode.store(0, Ordering::Relaxed);
+                    self.render_fx.set_vision_mode(0);
+                }
+                0
+            } else {
+                self.vision_mode.load(Ordering::Relaxed)
+            };
             let (manual_locked, drone_bomb_used, radar, jammed) = {
                 let cv = self.client_vehicle.lock().unwrap();
                 (cv.lock.is_some(), feed.is_drone && cv.drone_bomb_used, cv.radar.clone(), cv.jammed)
@@ -4650,17 +4876,26 @@ impl Hooks for Mod {
                 let vmode = self.vision_mode.load(Ordering::Relaxed);
                 let radar = self.client_vehicle.lock().unwrap().radar.clone();
                 let pyaw = host.player().map_or(0.0, |p| p.yaw);
+                let confirm_cat = {
+                    let mut c = self.catastrophic_confirm.lock().unwrap();
+                    let wid = goggles::SUPPORT_WEAPONS[usize::from(cg.weapon_idx) % goggles::SUPPORT_WEAPONS.len()];
+                    let ok = cg.secret_open
+                        && vmode > 0
+                        && wid == vw::W_BOMB_CATASTROPHIC
+                        && c.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(12));
+                    if !ok {
+                        *c = None;
+                    }
+                    ok
+                };
                 vehicle_hud::draw_goggles(
                     &*host,
                     &mut *event.batch,
                     pyaw,
                     vmode,
-                    cg.lock.is_some(),
                     &radar,
-                    cg.secret_open,
-                    cg.weapon_idx,
-                    cg.ammo_idx,
-                    cg.cooldown_pct,
+                    &cg,
+                    confirm_cat,
                 );
             } else if self.vision_mode.load(Ordering::Relaxed) != 0 {
                 self.vision_mode.store(0, Ordering::Relaxed);

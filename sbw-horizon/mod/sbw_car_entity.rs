@@ -51,18 +51,33 @@ impl Game<'_> {
         {
             spawn_y = y + 1.0 + f64::from(wh) - 0.25;
         }
-        let position = Vec3::new(x + 0.5 - sin * back, spawn_y, z + 0.5 + cos * back);
-        let bounds = car_bounds(def, position, yaw);
+        let is_airship = matches!(def.motor, Motor::Airship(_));
+        let mut position = Vec3::new(x + 0.5 - sin * back, spawn_y, z + 0.5 + cos * back);
         let at_base = [clicked[0], position.y.floor() as i32, clicked[2]];
-        let blocked_fluid = if is_boat {
+        let blocked_fluid = if is_boat || is_airship {
             self.native_block(at_base).as_str() == "minecraft:lava"
         } else {
             matches!(self.native_block(at_base).as_str(), "minecraft:water" | "minecraft:lava")
         };
-        if !self.sbw_car_space_clear(bounds, None)
-            || self.boat_entity_collision(bounds)
-            || blocked_fluid
-        {
+        if blocked_fluid {
+            return false;
+        }
+        let mut placed = false;
+        let offsets: &[f64] = if is_airship {
+            &[0.0, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0]
+        } else {
+            &[0.0]
+        };
+        for &dy in offsets {
+            let cand = Vec3::new(position.x, spawn_y + dy, position.z);
+            let bounds = car_bounds(def, cand, yaw);
+            if self.sbw_car_space_clear(bounds, None) && !self.boat_entity_collision(bounds) {
+                position = cand;
+                placed = true;
+                break;
+            }
+        }
+        if !placed {
             return false;
         }
 

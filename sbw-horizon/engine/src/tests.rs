@@ -706,6 +706,7 @@ fn mp_vmenu_channel_and_vinput_vfeed_roundtrip() {
         drone_bomb_used: false,
         camera_drone: false,
         jammed: false,
+        no_avionics: false,
     };
     assert_eq!(VFeed::decode(&feed.encode()), Some(feed));
 }

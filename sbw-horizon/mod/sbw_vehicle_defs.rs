@@ -68,6 +68,11 @@ impl VehicleDef {
         matches!(self.motor, Motor::Heli(_) | Motor::Plane(_))
             && !matches!(self.id, "sbw:drone" | "sbw:tom_6")
     }
+
+    /// Gece görüşü / termal ve radar aviyonikleri var mı (JU-87 Stuka hariç).
+    pub fn has_avionics(&self) -> bool {
+        self.id != "sbw:ju_87"
+    }
 }
 
 /// Orijinal SBW `Seats` girdisi (Transform: Vehicle | Turret).
@@ -208,7 +213,7 @@ const TANK_TRACK_ZTZ: TrackParams = TrackParams { differential: 1.7, ..TANK_TRAC
 static T90_SEATS: [Seat; 3] = [
     Seat { pos: Vec3::new(0.653125, -0.5451, 1.16875), turret: Some(0), weapons: &[W_CANNON_T90, W_COAX_MG], hide_rider: true },
     Seat { pos: Vec3::new(-0.7788, 0.15, -0.3157), turret: Some(0), weapons: &[W_COMMANDER_MG, W_SWARM_DRONE], hide_rider: true },
-    Seat { pos: Vec3::new(0.5863, -0.1, -0.426), turret: Some(0), weapons: &[], hide_rider: true },
+    Seat { pos: Vec3::new(0.5863, -0.1, -0.426), turret: Some(0), weapons: &[W_SWARM_DRONE], hide_rider: true },
 ];
 static T90_TURRETS: [TurretDef; 2] = [
     TurretDef {
@@ -248,7 +253,7 @@ static T90_PARTS: [PartDef; 16] = [
 static M1A2_SEATS: [Seat; 5] = [
     Seat { pos: Vec3::new(0.858, -0.5, 0.28), turret: Some(0), weapons: &[W_CANNON_M1A2, W_COAX_MG], hide_rider: true },
     Seat { pos: Vec3::new(-0.881, 0.30, 0.43), turret: Some(0), weapons: &[W_COMMANDER_MG, W_SWARM_DRONE], hide_rider: true },
-    Seat { pos: Vec3::new(0.61, -0.2, -0.783), turret: Some(0), weapons: &[], hide_rider: true },
+    Seat { pos: Vec3::new(0.61, -0.2, -0.783), turret: Some(0), weapons: &[W_SWARM_DRONE], hide_rider: true },
     seat(1.75, 0.587, -5.625),
     seat(-1.75, 0.587, -5.625),
 ];
@@ -292,7 +297,7 @@ static M1A2_PARTS: [PartDef; 18] = [
 static ZTZ99A_SEATS: [Seat; 5] = [
     Seat { pos: Vec3::new(0.625, -0.413, 1.063), turret: Some(0), weapons: &[W_CANNON_ZTZ99A, W_COAX_MG], hide_rider: true },
     Seat { pos: Vec3::new(-0.918, 0.35, -0.9), turret: Some(0), weapons: &[W_COMMANDER_MG, W_SWARM_DRONE], hide_rider: true },
-    Seat { pos: Vec3::new(0.75, 0.15, -0.5), turret: Some(0), weapons: &[], hide_rider: true },
+    Seat { pos: Vec3::new(0.75, 0.15, -0.5), turret: Some(0), weapons: &[W_SWARM_DRONE], hide_rider: true },
     seat(1.75, 0.6, -4.98),
     seat(-1.75, 0.6, -4.98),
 ];
@@ -1606,13 +1611,14 @@ const AC130H_PLANE: PlaneParams = PlaneParams {
     max_speed: 1.35, stall_speed: 0.42, thrust_accel: 0.032, air_drag: 0.022,
     gravity: 0.035, pitch_speed: 0.65, roll_speed: 0.55, yaw_speed: 0.65,
 };
-static AC130H_SEATS: [Seat; 6] = [
+static AC130H_SEATS: [Seat; 7] = [
     cabin_seat(0.84, 3.38, 14.06),
     Seat { pos: Vec3::new(2.0, 2.4, 8.4), turret: None, weapons: &[W_GAU8_30MM], hide_rider: true },
     Seat { pos: Vec3::new(2.0, 2.4, -3.34), turret: None, weapons: &[W_BOFORS_40MM], hide_rider: true },
     Seat { pos: Vec3::new(2.0, 2.4, -4.77), turret: None, weapons: &[W_M102_105MM], hide_rider: true },
-    cabin_seat(-0.84, 3.38, 14.06),
-    cabin_seat(0.0, 3.22, 12.96),
+    Seat { pos: Vec3::new(-0.84, 3.38, 14.06), turret: None, weapons: &[W_ROCKET, W_MLRS], hide_rider: true },
+    Seat { pos: Vec3::new(0.0, 3.22, 12.96), turret: None, weapons: &[W_LOCK_AGM65, W_LOCK_FIM92], hide_rider: true },
+    Seat { pos: Vec3::new(0.0, 3.22, 11.2), turret: None, weapons: &[W_SWARM_DRONE], hide_rider: true },
 ];
 
 const JU87_PLANE: PlaneParams = PlaneParams {
@@ -1659,7 +1665,7 @@ const AIR_SHEEP_AIRSHIP: AirshipParams = AirshipParams {
     max_speed: 0.55, max_vertical_speed: 0.28, accel: 0.035, vertical_accel: 0.025, turn_speed: 2.4, drag: 0.07,
 };
 static AIR_SHEEP_SEATS: [Seat; 2] = [
-    seat(0.0, -0.45, -0.3),
+    seat(0.0, 0.25, -0.3),
     seat(0.0, 4.7, -0.3),
 ];
 

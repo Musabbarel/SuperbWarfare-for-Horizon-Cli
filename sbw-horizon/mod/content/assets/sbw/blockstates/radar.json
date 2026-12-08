@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sbw:block/radar"
+    },
+    "facing=east": {
+      "model": "sbw:block/radar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sbw:block/radar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sbw:block/radar",
+      "y": 270
+    }
+  }
+}

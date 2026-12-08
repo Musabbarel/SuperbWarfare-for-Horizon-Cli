@@ -452,7 +452,11 @@ pub fn block_blast_radius(explosion_radius: f64) -> f32 {
     if explosion_radius <= 0.0 || !explosion_radius.is_finite() {
         return 0.0;
     }
-    (explosion_radius as f32 * 0.55).clamp(1.5, 6.5)
+    if explosion_radius <= 20.0 {
+        (explosion_radius as f32 * 0.55).clamp(1.5, 6.5)
+    } else {
+        (6.5 + (explosion_radius as f32 - 20.0) * 0.55).clamp(6.5, 30.0)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -1,0 +1,23 @@
+{
+  "template": "minecraft:crafting_table",
+  "item": true,
+  "properties": {
+    "hardness": 4.0,
+    "explosion_resistance": 8.0,
+    "occludes": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    }
+  },
+  "default_state": {
+    "facing": "north"
+  }
+}

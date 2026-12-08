@@ -394,7 +394,6 @@
   "block.sbw.dragon_teeth": "Dragon Teeth",
   "block.sbw.barbed_wire": "Barbed Wire",
   "block.sbw.jump_pad": "Jump Pad",
-  "block.sbw.fumo_25": "FuMO25 Fire Control Radar",
   "block.sbw.charging_station": "Charging Station",
   "block.sbw.creative_charging_station": "Creative Charging Station",
   "block.sbw.container": "Container",
@@ -407,5 +406,6 @@
   "block.sbw.creative_superb_item_interface": "Superb Item Interface",
   "block.sbw.biogas_generator": "Biogas Generator",
   "block.sbw.blueprint_research_table": "Blueprint Research Table",
-  "block.sbw.vehicle_assembling_table": "Vehicle Assembling Table"
+  "block.sbw.vehicle_assembling_table": "Vehicle Assembling Table",
+  "block.sbw.radar": "Radar Station"
 }
